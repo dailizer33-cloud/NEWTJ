@@ -11,14 +11,14 @@
 
 ## Six development phases
 
-| Phase | Goal | Baseline deliverable | Main command |
-|---|---|---|---|
-| Phase 1 — Code Intelligence | Code Intelligence | Function inventory, source metrics, declaration candidates, baseline constant check | scan |
-| Phase 2 — Function Dependency Map | Function Dependency Map | Approximate direct-call graph as JSON / DOT | map |
-| Phase 3 — Warp State Inspector | Warp State Inspector | Movement write sites, platform nil-risk candidate, Queue/Transition signals | warp |
-| Phase 4 — Automated Regression | Automated Regression | Unit tests and static-check integration | self-test |
-| Phase 5 — Build Integrity / Workflow Safety | Build Integrity / Workflow Safety | SHA-256, Source-vs-Build comparison, workflow write/push audit | integrity |
-| Phase 6 — Unified Report | Unified Report | Consolidated JSON/Markdown review using existing perf analyzer | all |
+| Phase | Delivered baseline | Main command |
+|---|---|---|
+| Phase 1 — Code Intelligence | Function inventory, source metrics, duplicate candidates, cooldown baseline checks | `scan` |
+| Phase 2 — Function Dependency Map | Approximate direct-call graph in JSON / Graphviz DOT | `map` |
+| Phase 3 — Warp State Inspector | Movement write sites, platform nil-risk and Queue/Transition signals | `warp` |
+| Phase 4 — Automated Regression | Unit tests and static-check integration | `self-test` |
+| Phase 5 — Build Integrity / Workflow Safety | SHA-256, Source/Build comparison and workflow write/push audit | `integrity` |
+| Phase 6 — Unified Report | Consolidated JSON/Markdown review reusing the existing performance analyzer | `all` |
 
 ## Delivered baseline
 
