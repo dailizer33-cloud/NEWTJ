@@ -7,18 +7,18 @@
 - Runtime: Roblox client script for executor/Delta
 - Developer tools: Bash + Python 3
 - DEV TOOLKIT: v0.1.0, read-only and kept outside main.lua
-- Python dependencies: standard library for the new toolkit; existing requirements.txt is retained for legacy repository utilities.
+- Python version: 3.10+. DEV TOOLKIT uses only the standard library; existing requirements.txt dependencies remain for legacy repository utilities.
 
 ## Six development phases
 
 | Phase | Goal | Baseline deliverable | Main command |
 |---|---|---|---|
-| 1 | Code Intelligence | Function inventory, source metrics, declaration candidates, baseline constant check | scan |
-| 2 | Function Dependency Map | Approximate direct-call graph as JSON / DOT | map |
-| 3 | Warp State Inspector | Movement write sites, platform nil-risk candidate, Queue/Transition signals | warp |
-| 4 | Automated Regression | Unit tests and static-check integration | self-test |
-| 5 | Build Integrity / Workflow Safety | SHA-256, Source-vs-Build comparison, workflow write/push audit | integrity |
-| 6 | Unified Report | Consolidated JSON/Markdown review using existing perf analyzer | all |
+| Phase 1 — Code Intelligence | Code Intelligence | Function inventory, source metrics, declaration candidates, baseline constant check | scan |
+| Phase 2 — Function Dependency Map | Function Dependency Map | Approximate direct-call graph as JSON / DOT | map |
+| Phase 3 — Warp State Inspector | Warp State Inspector | Movement write sites, platform nil-risk candidate, Queue/Transition signals | warp |
+| Phase 4 — Automated Regression | Automated Regression | Unit tests and static-check integration | self-test |
+| Phase 5 — Build Integrity / Workflow Safety | Build Integrity / Workflow Safety | SHA-256, Source-vs-Build comparison, workflow write/push audit | integrity |
+| Phase 6 — Unified Report | Unified Report | Consolidated JSON/Markdown review using existing perf analyzer | all |
 
 ## Delivered baseline
 
