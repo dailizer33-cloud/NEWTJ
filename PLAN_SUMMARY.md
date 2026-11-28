@@ -49,6 +49,10 @@ Use a dedicated branch. Do not modify main.lua, unrelated game commands, UI or c
     python3 -m tools.devtoolkit self-test
     bash static-check.sh main.lua
 
+## Current baseline finding
+
+The Warp Inspector now flags that the current STOP ALL path does not directly call `TargetService:Clear()`, `Reset()` or `Unlock()`, even though it resets the DNWarp flag and stops Owners/MovementController. This remains a review warning; gameplay code was intentionally left unchanged in the DEV TOOLKIT branch and requires a separate approved fix plus live Delta regression evidence.
+
 ## Limitations and next steps
 
 Dependency analysis is heuristic and does not fully resolve dynamic dispatch, callbacks, executor globals or table-based command routing. Warp inspection cannot prove safe ground contact or runtime ownership. The next increments should improve scope-aware parsing, cross-table call mapping, queue/lock/rollback coverage, regression fixtures and baseline trend reporting.
