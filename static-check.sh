@@ -91,6 +91,13 @@ owners_line="$(line_of "$stopall" 'ResourceManager:StopAllOwners("STOP_ALL")')"
   || fail 'STOP ALL must reset TargetService before global Owner shutdown'
 pass 'startup and STOP ALL clear persistent TargetService state before Owner shutdown'
 
+# ---------------------------------------------------------------- DEV TOOLKIT Phase 1-6 regression gate
+if ! command -v python3 >/dev/null 2>&1; then
+    fail 'python3 is required to run NEWTJ DEV TOOLKIT self-tests'
+fi
+python3 -m tools.devtoolkit self-test
+pass 'NEWTJ DEV TOOLKIT unit tests'
+
 # ---------------------------------------------------------------- optional
 if command -v luau-analyze >/dev/null 2>&1; then
   echo 'INFO: running luau-analyze (executor globals may show as unknown-global warnings)'
