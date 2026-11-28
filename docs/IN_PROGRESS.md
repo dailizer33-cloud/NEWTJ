@@ -14,12 +14,13 @@ Build a read-only development toolkit covering Code Intelligence, Function Depen
 - `TODO.md`
 - `PLAN_SUMMARY.md`
 - `static-check.sh`
+- `.github/workflows/devtoolkit-validation.yml` (new read-only CI workflow only)
 - `docs/DEV_TOOLKIT.md`
 - `tools/devtoolkit/**`
 
 ## Out of scope
 - Do not modify `main.lua`, gameplay commands, UI, attack timing, farm behavior, MM2, FPS, or runtime features.
-- Do not modify existing GitHub Actions workflow files in this pass; several currently have write permissions and push commands that require a separate approved safety migration.
+- Do not modify existing GitHub Actions workflow files in this pass; several currently have write permissions and push commands that require a separate approved safety migration. A new DEV TOOLKIT validation workflow may be added only with contents: read and no write/push steps.
 - Do not add third-party Python dependencies.
 
 ## Preservation rules
