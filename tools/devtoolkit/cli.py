@@ -140,6 +140,18 @@ def cmd_all(args: argparse.Namespace) -> int:
     }
     if args.format == "markdown":
         output = render_markdown("NEWTJ DEV TOOLKIT — Full Review", report["metrics"], findings)
+        output += "\n## Dependency Map\n\n"
+        output += f"- Function declarations: {report['function_count']}\n"
+        output += f"- Approximate dependency edges: {report['dependency_edges']}\n"
+        output += "\n## Existing Performance Check\n\n"
+        output += json.dumps(perf_summary, ensure_ascii=False, indent=2) if perf_summary else "Not available"
+        output += "\n\n## Integrity\n\n"
+        output += f"- Source exists: {integrity['source_exists']}\n"
+        if "source_sha256" in integrity:
+            output += f"- Source SHA-256: {integrity['source_sha256']}\n"
+        if "identical" in integrity:
+            output += f"- Source and Build identical: {integrity['identical']}\n"
+        output += f"- Workflow findings: {len(integrity['workflow_findings'])}\n"
     else:
         output = json.dumps(report, ensure_ascii=False, indent=2)
     _write_output(output, args.output)
