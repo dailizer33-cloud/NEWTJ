@@ -1,6 +1,6 @@
 # NEWTJ - Python Tools Requirements
 # =================================
-# Requirements for Python automation tools in the NEWTJ project
+# Legacy support-tool dependencies. NEWTJ DEV TOOLKIT itself uses only the Python standard library and requires Python 3.10+.
 
 # Core dependencies
 python-dotenv>=1.0.0
