@@ -79,6 +79,10 @@ Limitations: static analysis cannot prove a platform is safe, that a Raycast hit
 
 Acceptance: fixture tests catch the nil-platform pattern and never trigger an automatic code edit.
 
+### Current source review note
+
+The current `main.lua` baseline clears `states.DNWarp`, stops registered Owners and force-clears MovementController during STOP ALL, but the STOP ALL body does not directly call `TargetService:Clear()`, `Reset()` or `Unlock()`. The Warp Inspector reports this as `STOP_ALL_TARGET_STATE_NOT_EXPLICITLY_CLEARED` for human review. This DEV TOOLKIT task does not change gameplay code; handle any TargetService lifecycle fix as a separate approved task with live Delta regression tests.
+
 ## Phase 4 — Automated Regression Tests
 
 Baseline delivered: tools/devtoolkit/tests and the self-test command.
