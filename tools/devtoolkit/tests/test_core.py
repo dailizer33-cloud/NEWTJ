@@ -75,6 +75,15 @@ end
             for e in graph["edges"]
         ))
 
+    def test_cooldown_baseline_deviation_is_reported_without_modifying_source(self):
+        source = "local atk_cd = 0.20\n"
+        findings, _ = scan_source(source, "fixture.lua")
+        self.assertTrue(any(
+            item.code == "COOLDOWN_VALUE_REVIEW" and item.line == 1
+            for item in findings
+        ))
+        self.assertEqual(source, "local atk_cd = 0.20\n")
+
     def test_warp_inspector_flags_unchecked_platform_candidate(self):
         source = '''
 local function place()
