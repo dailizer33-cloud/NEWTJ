@@ -29,6 +29,8 @@ Build a read-only development toolkit covering Code Intelligence, Function Depen
 - Treat heuristic matches as review candidates, not confirmed defects.
 - Keep the work record until implementation and validation are complete. Remove it only after all planned checks pass; otherwise keep it and update remaining work.
 
+- CI exposed an outdated TargetService assertion in the legacy static-check; adjusted the checker to the current main.lua API and kept missing direct STOP ALL target cleanup as a visible warning instead of silently suppressing it.
+
 ## Validation plan
 - Python compile checks for all new modules.
 - DEV TOOLKIT unit tests.
