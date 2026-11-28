@@ -60,6 +60,20 @@ end
         graph = dependency_map(source)
         self.assertTrue(any(e["from"] == "first" and e["to"] == "second" for e in graph["edges"]))
 
+    def test_dependency_map_tracks_table_method_declarations(self):
+        source = '''
+function Controller:Start()
+    self:Stop()
+end
+function Controller:Stop()
+end
+'''
+        graph = dependency_map(source)
+        self.assertTrue(any(
+            e["from"] == "Controller:Start" and e["to"] == "Controller:Stop"
+            for e in graph["edges"]
+        ))
+
     def test_warp_inspector_flags_unchecked_platform_candidate(self):
         source = '''
 local function place()
