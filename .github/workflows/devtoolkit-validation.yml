@@ -1,0 +1,55 @@
+name: NEWTJ DEV TOOLKIT Validation
+
+on:
+  push:
+    branches:
+      - "devtoolkit/**"
+    paths:
+      - "tools/devtoolkit/**"
+      - "tools/perf_check.py"
+      - "static-check.sh"
+      - "main.lua"
+      - ".github/workflows/devtoolkit-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/devtoolkit/**"
+      - "tools/perf_check.py"
+      - "static-check.sh"
+      - "main.lua"
+      - ".github/workflows/devtoolkit-validation.yml"
+      - "README.md"
+      - "TODO.md"
+      - "PLAN_SUMMARY.md"
+      - "docs/DEV_TOOLKIT.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-toolkit:
+    name: Python \${{ matrix.python-version }} — static review tools
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: \${{ matrix.python-version }}
+
+      - name: Compile DEV TOOLKIT
+        run: python -m compileall -q tools/devtoolkit
+
+      - name: Run DEV TOOLKIT unit tests
+        run: python -m tools.devtoolkit self-test
+
+      - name: Run repository structural and toolkit checks
+        run: bash static-check.sh main.lua
