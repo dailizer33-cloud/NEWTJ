@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   validate-toolkit:
-    name: Python \${{ matrix.python-version }} — static review tools
+    name: Python ${{ matrix.python-version }} — static review tools
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -43,7 +43,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: \${{ matrix.python-version }}
+          python-version: ${{ matrix.python-version }}
 
       - name: Compile DEV TOOLKIT
         run: python -m compileall -q tools/devtoolkit
