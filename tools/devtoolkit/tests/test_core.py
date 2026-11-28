@@ -8,6 +8,7 @@ from tools.devtoolkit.core import (
     function_inventory,
     inspect_warp,
     inspect_workflows,
+    integrity_report,
     scan_source,
 )
 
@@ -83,6 +84,19 @@ end
 '''
         findings = inspect_warp(source, "fixture.lua")
         self.assertIn("POSSIBLE_NIL_PLATFORM_DEREFERENCE", {f.code for f in findings})
+
+    def test_integrity_report_compares_source_and_build_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "main.lua").write_text("same", encoding="utf-8")
+            (root / "build.lua").write_text("same", encoding="utf-8")
+            report = integrity_report(root, Path("main.lua"), Path("build.lua"))
+            self.assertTrue(report["source_exists"])
+            self.assertTrue(report["build_exists"])
+            self.assertTrue(report["identical"])
+            (root / "build.lua").write_text("different", encoding="utf-8")
+            report = integrity_report(root, Path("main.lua"), Path("build.lua"))
+            self.assertFalse(report["identical"])
 
     def test_workflow_audit_detects_main_push_capability(self):
         with tempfile.TemporaryDirectory() as tmp:
