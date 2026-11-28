@@ -61,7 +61,7 @@ structural check
 
 ## NEWTJ DEV TOOLKIT 1–6
 
-DEV TOOLKIT เป็นเครื่องมือฝั่งนักพัฒนาแบบ Read-only ไม่ถูกโหลดเข้าเกม ไม่แก้ไข main.lua และไม่มี Auto-fix
+DEV TOOLKIT เป็นเครื่องมือฝั่งนักพัฒนาแบบ Read-only ไม่ถูกโหลดเข้าเกม ไม่แก้ไข main.lua และไม่มี Auto-fix ต้องใช้ Python 3.10+ และตัว Toolkit ใช้ Standard Library โดยไม่ต้องติดตั้งแพ็กเกจเพิ่ม
 
 ### คำสั่งใช้งาน
 
