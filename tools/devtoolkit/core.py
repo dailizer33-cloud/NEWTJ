@@ -278,7 +278,7 @@ def inspect_warp(source: str, file_name: str = "main.lua") -> list[Finding]:
         stopall_end = stopall_tail.find('print("[TAYJAY] STOP ALL completed')
         stopall_body = stopall_tail if stopall_end < 0 else stopall_tail[:stopall_end]
         stopall_clean = _strip_lua_comments_and_strings(stopall_body)
-        if not re.search(r"\\bTargetService\\s*:\\s*(?:Reset|Clear|Unlock)\\s*\\(", stopall_clean):
+        if not re.search(r"\bTargetService\s*:\s*(?:Reset|Clear|Unlock)\s*\(", stopall_clean):
             findings.append(Finding(
                 "warning", "STOP_ALL_TARGET_STATE_NOT_EXPLICITLY_CLEARED",
                 file_name, _line_of(source, stopall_start),
