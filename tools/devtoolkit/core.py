@@ -177,7 +177,16 @@ def _function_ranges(source: str) -> list[tuple[str, int, int]]:
             elif i >= 2 and tokens[i - 1].group(0) == "=":
                 name = tokens[i - 2].group(0)
             elif i + 1 < len(tokens) and re.match(r"[A-Za-z_]", tokens[i + 1].group(0)):
-                name = tokens[i + 1].group(0)
+                parts = [tokens[i + 1].group(0)]
+                j = i + 2
+                while (
+                    j + 1 < len(tokens)
+                    and tokens[j].group(0) in (".", ":")
+                    and re.match(r"[A-Za-z_]", tokens[j + 1].group(0))
+                ):
+                    parts.append(tokens[j].group(0) + tokens[j + 1].group(0))
+                    j += 2
+                name = "".join(parts)
             stack.append(("function", line, name))
         elif token in ("if", "for", "while", "repeat"):
             stack.append((token, line, ""))
@@ -208,7 +217,12 @@ def dependency_map(source: str) -> dict:
         for target in names:
             if target == name:
                 continue
-            if re.search(rf"(?<![\w.]){re.escape(target)}\s*\(", body):
+            direct_call = re.search(rf"(?<![\w.]){re.escape(target)}\s*\(", body)
+            method_call = False
+            if ":" in target:
+                method = target.rsplit(":", 1)[1]
+                method_call = bool(re.search(rf":{re.escape(method)}\s*\(", body))
+            if direct_call or method_call:
                 edges.append({"from": name, "to": target, "line": start})
     unique = {(e["from"], e["to"], e["line"]): e for e in edges}
     return {
