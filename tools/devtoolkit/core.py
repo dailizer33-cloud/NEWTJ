@@ -272,6 +272,20 @@ def inspect_warp(source: str, file_name: str = "main.lua") -> list[Finding]:
             "ควรทดสอบการสลับ Player Warp, Monster Warp และ STOP ALL",
         ))
 
+    stopall_start = source.find("_G.TAYJAY_STOP_ALL = function()")
+    if stopall_start >= 0:
+        stopall_tail = source[stopall_start:]
+        stopall_end = stopall_tail.find('print("[TAYJAY] STOP ALL completed')
+        stopall_body = stopall_tail if stopall_end < 0 else stopall_tail[:stopall_end]
+        stopall_clean = _strip_lua_comments_and_strings(stopall_body)
+        if not re.search(r"\\bTargetService\\s*:\\s*(?:Reset|Clear|Unlock)\\s*\\(", stopall_clean):
+            findings.append(Finding(
+                "warning", "STOP_ALL_TARGET_STATE_NOT_EXPLICITLY_CLEARED",
+                file_name, _line_of(source, stopall_start),
+                "STOP ALL ไม่พบการเรียก TargetService Reset/Clear/Unlock โดยตรง",
+                "ตรวจว่า target player/source/locked และ legacy mirror ถูกล้างก่อนจบ STOP ALL หรือไม่",
+            ))
+
     for index, line in enumerate(lines, 1):
         if re.search(r"\.CFrame\s*=", line) and movement_terms.search(line):
             findings.append(Finding(
