@@ -3,7 +3,7 @@
 สคริปต์ Lua แบบ client (สไตล์ executor) ไฟล์เดียว: เมนู UI, Player ESP, MM2 Role ESP,
 Death Note / Monster Warp, Rapid Bite, FPS Booster, Server Hop ฯลฯ
 
-> สถานะ: **Phase 18.3** — GitHub `main.lua` เป็น Source of Truth
+> Runtime Source of Truth: GitHub `main.lua` บน branch `main` | Developer tooling: NEWTJ DEV TOOLKIT 0.1.0 (Read-only)
 
 ## โครงสร้าง
 
@@ -57,3 +57,41 @@ structural check
 ## Source of Truth
 
 ตั้งแต่ Phase 18.3 เป็นต้นไป ให้ใช้ `main.lua` บน GitHub branch `main` เป็นไฟล์หลักในการอ่าน ตรวจสอบ และพัฒนาต่อ ไฟล์ใน Library ใช้เป็นแหล่งอ้างอิงย้อนหลังเท่านั้น เว้นแต่ผู้ใช้จะสั่งเปลี่ยนแหล่งต้นฉบับ
+
+
+## NEWTJ DEV TOOLKIT 1–6
+
+DEV TOOLKIT เป็นเครื่องมือฝั่งนักพัฒนาแบบ Read-only ไม่ถูกโหลดเข้าเกม ไม่แก้ไข main.lua และไม่มี Auto-fix
+
+### คำสั่งใช้งาน
+
+    python3 -m tools.devtoolkit scan main.lua
+    python3 -m tools.devtoolkit scan main.lua --with-perf
+    python3 -m tools.devtoolkit map main.lua --format dot
+    python3 -m tools.devtoolkit warp main.lua
+    python3 -m tools.devtoolkit integrity . --source main.lua
+    python3 -m tools.devtoolkit all --root . --source main.lua --format markdown
+    python3 -m tools.devtoolkit self-test
+
+### Phase 1–6
+
+1. Code Intelligence — Function inventory, source metrics, duplicate candidates และ baseline constants
+2. Function Dependency Map — แผนผังการเรียกฟังก์ชันแบบ heuristic
+3. Warp State Inspector — Movement, Target, Platform และ Queue review candidates
+4. Automated Regression — Unit tests และ live-game regression checklist
+5. Build Integrity — SHA-256, Source/Build comparison และ Workflow safety scan
+6. Unified Report — CLI, JSON/Markdown และการเรียกใช้เครื่องมือตรวจเดิม
+
+ข้อจำกัด: Dependency Map และ Warp Inspector เป็น static heuristics ไม่ใช่ Luau parser หรือ Roblox runtime simulator ผลแจ้งเตือนต้องตรวจโค้ดจริงอีกครั้ง และการทดสอบในเครื่องไม่แทนการทดสอบบน Delta
+
+## กติกากลางก่อนแก้ไขไฟล์ใน Repo
+
+1. ก่อนเริ่มแก้ไขทุกครั้ง ให้สร้าง docs/IN_PROGRESS.md ระบุ Work ID, วันที่, branch/base, เป้าหมาย, ไฟล์ที่จะเปลี่ยน, ขอบเขตที่ห้ามแตะ, สิ่งที่ต้องรักษา และแผนทดสอบ
+2. ตรวจและใช้เครื่องมือที่มีใน repo ก่อนสร้างเครื่องมือใหม่ เช่น static-check.sh, tools/perf_check.py, luau-analyze และ DEV TOOLKIT
+3. แก้เฉพาะขอบเขตที่ประกาศ ตรวจ Diff และทดสอบผลกระทบข้างเคียง
+4. ลบ docs/IN_PROGRESS.md ได้เมื่อทำครบทุกข้อและการตรวจสอบผ่านแล้วเท่านั้น
+5. หากยังไม่เสร็จ ติดปัญหา หรือยังตรวจไม่ครบ ต้องคงบันทึกไว้ เปลี่ยนสถานะเป็น IN PROGRESS หรือ BLOCKED และระบุสิ่งที่เหลืออยู่ ห้ามลบบันทึกเพื่อให้ดูเหมือนเสร็จ
+
+ใช้ branch แยก ห้ามแก้ main.lua หรือคำสั่ง/UI ที่ไม่เกี่ยวข้อง และห้ามรัน Workflow ที่เขียนไฟล์หรือ Push เข้า main โดยไม่มีการอนุมัติชัดเจน
+
+รายละเอียด: docs/DEV_TOOLKIT.md
