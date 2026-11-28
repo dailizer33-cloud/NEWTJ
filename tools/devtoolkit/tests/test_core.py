@@ -107,6 +107,30 @@ end
             report = integrity_report(root, Path("main.lua"), Path("build.lua"))
             self.assertFalse(report["identical"])
 
+    def test_warp_inspector_reports_missing_target_clear_in_stop_all(self):
+        source = '''
+_G.TAYJAY_STOP_ALL = function()
+    states.DNWarp = false
+    ResourceManager:StopAllOwners("STOP_ALL")
+    print("[TAYJAY] STOP ALL completed.")
+end
+'''
+        findings = inspect_warp(source, "fixture.lua")
+        self.assertIn(
+            "STOP_ALL_TARGET_STATE_NOT_EXPLICITLY_CLEARED",
+            {item.code for item in findings},
+        )
+
+        safe_source = source.replace(
+            '    states.DNWarp = false',
+            '    TargetService:Clear("STOP_ALL")',
+        )
+        safe_findings = inspect_warp(safe_source, "fixture.lua")
+        self.assertNotIn(
+            "STOP_ALL_TARGET_STATE_NOT_EXPLICITLY_CLEARED",
+            {item.code for item in safe_findings},
+        )
+
     def test_workflow_audit_detects_main_push_capability(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
