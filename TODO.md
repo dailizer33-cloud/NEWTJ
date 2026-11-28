@@ -45,6 +45,8 @@ Baseline: Implemented
 - [ ] Expand queue/lock/rollback and stale-target checks
 - [ ] Add manual review matrix for Player Warp, Monster Warp, Death Note, WALK, Respawn and STOP ALL
 - [ ] Validate safe-ground behavior with live Delta test evidence
+- [x] Add an inspector finding when STOP ALL does not explicitly clear TargetService state
+- [ ] Review and resolve the TargetService STOP ALL lifecycle finding in a separate approved gameplay change
 
 ## Phase 4 — Automated Regression Tests
 
