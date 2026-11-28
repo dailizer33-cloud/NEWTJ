@@ -6,6 +6,8 @@ Runtime Source of Truth: main.lua on branch main, unless the repository owner ex
 
 ## Goal
 
+Minimum Python version: **3.10+**. DEV TOOLKIT uses the Python standard library and adds no third-party package requirement.
+
 Provide one repeatable workflow for examining NEWTJ before any source edit. The toolkit is a developer-side toolset; it is not injected into Roblox, is not loaded by Delta, and must not change game behavior. Analyzers are static heuristics. Uncertain matches must be labelled as review candidates, not confirmed defects.
 
 ## Repository-wide change protocol
