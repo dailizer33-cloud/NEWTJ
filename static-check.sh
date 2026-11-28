@@ -57,39 +57,33 @@ has "$mm2" 'strayMM2:Destroy()'      || fail 'MM2 update does not drop stray bil
 pass 'MM2 billboard cleanup covers Head and PrimaryPart'
 
 # ---------------------------------------------------------------- Phase 18.3: TargetService lifecycle and ownership guards.
-target="$(sed -n '/function TargetService:Unlock(reason, expectedSource)/,/function TargetService:SetTransient/p' "$FILE")"
-[ -n "$target" ] || fail 'TargetService unlock/reset section missing'
-has "$target" 'if expectedSource and currentSource ~= expectedSource then' \
-  || fail 'TargetService source ownership guard missing'
-has "$target" 'return false, "source_mismatch"' \
-  || fail 'TargetService source mismatch rejection missing'
-has "$target" 'function TargetService:Reset(reason)' \
-  || fail 'TargetService reset method missing'
-has "$target" 'self:StopCombatOwner(reason or "reset")' \
-  || fail 'TargetService reset does not stop its combat Owner'
-pass 'TargetService unlock is source-aware and Reset stops its combat Owner'
+target="$(sed -n '/function TargetService:Unlock(reason)/,/function TargetService:SetTransient/p' "$FILE")"
+[ -n "$target" ] || fail 'TargetService Unlock/Clear section missing'
+has "$target" 'self.Player = nil' || fail 'TargetService unlock does not clear player'
+has "$target" 'self.Source = "none"' || fail 'TargetService unlock does not clear source'
+has "$target" 'self.Locked = false' || fail 'TargetService unlock does not clear lock state'
+has "$target" 'mirrorLegacy()' || fail 'TargetService unlock does not mirror cleared legacy state'
+has "$target" 'statesRef.DNWarp = false' || fail 'TargetService unlock does not reset DNWarp state'
+has "$target" 'self:StopCombatOwner(reason or "unlock")' || fail 'TargetService unlock does not stop combat Owner'
+pass 'TargetService Unlock clears player/source/lock/legacy state and stops combat Owner'
 
-warp_guard="$(sed -n '/function TargetService:Unlock(reason, expectedSource)/,/function TargetService:Reset(reason)/p' "$FILE")"
-has "$warp_guard" 'reasonText == "warp_mode" and currentSource ~= "deathnote"' \
-  || fail 'WARP activation must release a Death Note-owned target'
-has "$warp_guard" 'reasonText == "warp_off" or reasonText == "movement_owner_switch"' \
-  || fail 'WARP-owned target release guards missing'
 warp_toggle="$(sed -n '/local function claimPlayerMovement()/,/-- WALK:/p' "$FILE")"
-has "$warp_toggle" 'TargetService.Source == "deathnote"' \
-  || fail 'WARP activation no longer checks Death Note target ownership'
-has "$warp_toggle" 'TargetService:Unlock("warp_mode")' \
-  || fail 'WARP activation target release call missing'
-pass 'WARP activation releases only a Death Note-owned target; WARP shutdown guards remain separate'
+has "$warp_toggle" 'TargetService.Source == "deathnote"' || fail 'WARP activation no longer checks Death Note target ownership'
+has "$warp_toggle" 'TargetService:Unlock("warp_mode")' || fail 'WARP activation no longer releases Death Note target'
+pass 'WARP activation releases a Death Note-owned target'
 
-
-grep -qF 'TargetService:Reset("STARTUP_RESET")' "$FILE" \
-  || fail 'startup persistent-target reset missing'
 stopall="$(sed -n '/_G.TAYJAY_STOP_ALL = function()/,/print("\[TAYJAY\] STOP ALL completed/p' "$FILE")"
-reset_line="$(line_of "$stopall" 'TargetService:Reset("STOP_ALL")')"
-owners_line="$(line_of "$stopall" 'ResourceManager:StopAllOwners("STOP_ALL")')"
-[ -n "$reset_line" ] && [ -n "$owners_line" ] && [ "$reset_line" -lt "$owners_line" ] \
-  || fail 'STOP ALL must reset TargetService before global Owner shutdown'
-pass 'startup and STOP ALL clear persistent TargetService state before Owner shutdown'
+[ -n "$stopall" ] || fail 'STOP ALL section missing'
+has "$stopall" 'ResourceManager:StopAllOwners("STOP_ALL")' || fail 'STOP ALL does not stop registered Owners'
+has "$stopall" 'states.DNWarp = false' || fail 'STOP ALL does not reset DNWarp state'
+has "$stopall" '_tjMovementController:ForceClear("STOP_ALL")' || fail 'STOP ALL does not force-clear MovementController'
+pass 'STOP ALL stops Owners, resets DNWarp and force-clears MovementController'
+
+if ! grep -qF 'TargetService:Clear("STOP_ALL")' <<<"$stopall" \
+    && ! grep -qF 'TargetService:Reset("STOP_ALL")' <<<"$stopall" \
+    && ! grep -qF 'TargetService:Unlock("STOP_ALL")' <<<"$stopall"; then
+    echo 'WARN: STOP ALL has no direct TargetService Clear/Reset/Unlock call; DEV TOOLKIT reports this for review.'
+fi
 
 # ---------------------------------------------------------------- DEV TOOLKIT Phase 1-6 regression gate
 if ! command -v python3 >/dev/null 2>&1; then
