@@ -57,3 +57,29 @@ structural check
 ## Source of Truth
 
 ตั้งแต่ Phase 18.3 เป็นต้นไป ให้ใช้ `main.lua` บน GitHub branch `main` เป็นไฟล์หลักในการอ่าน ตรวจสอบ และพัฒนาต่อ ไฟล์ใน Library ใช้เป็นแหล่งอ้างอิงย้อนหลังเท่านั้น เว้นแต่ผู้ใช้จะสั่งเปลี่ยนแหล่งต้นฉบับ
+
+## Roadmap (บันทึกเมื่อ 2026-11-30)
+
+สถานะด้านล่างตรวจจาก `main.lua` จริง ไม่ได้ยึดตามเอกสาร
+
+| งาน | สถานะ |
+|---|---|
+| แก้เพดาน local 200 ของฟังก์ชันโมดูล MONSTER (ย้าย helper/ค่าคงที่ไปตาราง `_MN`, 196 → 132 local) | ✅ เสร็จ (commit `434a143`) |
+| Phase A1–A3 movement (WalkSpeed 70–80, velocity clamp, deceleration) | ✅ เสร็จ |
+| Phase A4 Safe Stop + A5 ล้าง cache เมื่อ CharacterAdded | ⏳ `patches/phase_a45_safe_stop.diff` ใช้ไม่ได้ (เลขบรรทัดผิด) — ทำ patch ใหม่ |
+| Phase 18.3/18.4 TargetService hardening (`Reset`, `Unlock` ตรวจเจ้าของ source, reset ตอนเริ่มและตอน STOP ALL) | ❌ เอกสารระบุว่ามี แต่ `main.lua` ยังไม่มี — `static-check.sh` ล้ม 1 ข้อ |
+| ทดสอบจริงใน Delta ตาม `docs/PHASE18_3.md` | ⬜ ทำหลังสองข้อข้างบน |
+| แยกโมดูล ESP / Movement / Combat (ดู `TODO.md`) | ⬜ ทำเมื่อทุกอย่างข้างบนนิ่งแล้ว |
+
+### ลำดับที่ลงมือ
+
+1. ทำ patch A4+A5 ใหม่ให้ apply ได้จริง
+2. คืน TargetService hardening ตาม `docs/PHASE18_3.md` และ Phase 18.4 ให้ `static-check.sh` ผ่านครบ
+3. ทดสอบจริงใน Delta (รันซ้ำ 2 รอบ, STOP ALL, เปลี่ยนเป้าหมาย, respawn, MONSTER/WARP)
+4. แยกโมดูลตาม `TODO.md`
+
+### กติการะหว่างพัฒนา
+
+- ฟังก์ชันโมดูล MONSTER ใช้ local 135/200 ตัว ห้ามเพิ่ม local ระดับบนสุดในฟังก์ชันนั้น ให้เก็บใน `_MN` แทน
+- ทุกการแก้ต้องผ่าน `luau-compile` และ `static-check.sh` ก่อนขึ้น `main`
+- การแก้ไฟล์ใหญ่ใช้ `tools/main.lua.patch` (workflow "Apply main.lua patch") และสำรอง `main` ไว้ที่สาขา `backup/` ก่อนทุกครั้ง
