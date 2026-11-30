@@ -3,7 +3,7 @@
 **Repository:** dailizer33-cloud/NEWTJ  
 **Date Started:** 2026-11-30  
 **Last Updated:** 2026-11-30 16:44  
-**Status:** A1–A3 Complete • A4+A5 Patch Ready (รอ apply)
+**Status:** A1–A5 Complete on test branch • รอ Delta Compile และทดสอบในเกม
 
 ---
 
@@ -14,8 +14,8 @@
 | **A1** | ปรับค่าคงที่หลัก (WalkSpeed 70–80, FAR_HOP 46, MAX_HOP 34, COOLDOWN 0.028) | ✅ เสร็จ |
 | **A2** | เพิ่ม Velocity Clamp (`clampMonsterVelocity`) | ✅ เสร็จ |
 | **A3** | เพิ่มระบบ Deceleration (ใกล้เป้าหมาย < 12 studs) | ✅ เสร็จ |
-| **A4** | ปรับปรุง Safe Stop (full cleanup ใน `MonsterMove:Stop`) | ⏳ รอ apply |
-| **A5** | ปรับปรุง CharacterAdded Handling (เคลียร์ cache เมื่อตัวละครเกิดใหม่) | ⏳ รอ apply |
+| **A4** | ปรับปรุง Safe Stop (full cleanup ใน `MonsterMove:Stop`) | ✅ Apply แล้วบน test branch |
+| **A5** | ปรับปรุง CharacterAdded Handling (เคลียร์ cache เมื่อตัวละครเกิดใหม่) | ✅ Apply แล้วบน test branch |
 
 ---
 
@@ -24,11 +24,18 @@
 | ไฟล์ | ครอบคลุม | สถานะ |
 |------|----------|--------|
 | `patches/phase_a_movement.diff` | A1 – A3 | ใช้แล้ว |
-| `patches/phase_a45_safe_stop.diff` | A4 + A5 | รอ apply |
+| `patches/phase_a45_safe_stop.diff` | A4 + A5 | Apply แบบปรับ anchor ตาม Source ปัจจุบันแล้ว |
 
 ---
 
-## วิธี apply A4 + A5
+## ผลการ Apply A4 + A5
+
+- Branch: `fix/phase-a45-safe-stop-apply`
+- `main.lua`: เพิ่ม A4 Safe Stop และ A5 CharacterAdded cache clear
+- ปรับ patch ตามตำแหน่ง anchor จริง เพราะ line numbers ใน diff ไม่ตรงกับ Source ปัจจุบัน
+- ยังไม่มีผล Delta Compile หรือ runtime test
+
+## วิธี apply A4 + A5 (คำสั่งเดิมสำหรับการทำซ้ำ)
 
 ```bash
 git pull
@@ -52,7 +59,7 @@ git push
 - 2026-11-30: วิเคราะห์ movement ปัจจุบัน + จัดลำดับงาน
 - 2026-11-30: ผู้ใช้กำหนด WalkSpeed 70–80 และยืนยัน apply
 - 2026-11-30: สร้างและ apply patch A1–A3 สำเร็จ
-- 2026-11-30: สร้าง patch A4+A5 เรียบร้อย รอผู้ใช้ apply
+- 2026-11-30: Apply A4+A5 ลง branch `fix/phase-a45-safe-stop-apply`; รอ Delta Compile และทดสอบในเกม
 
 ---
 
