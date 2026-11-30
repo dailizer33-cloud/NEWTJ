@@ -2974,6 +2974,7 @@ end
 -- pcall ทำให้ถ้า MONSTER พัง ส่วนอื่นของสคริปต์ยังทำงานต่อ และรายงานสาเหตุขึ้นจอ
 do
 local okMonster, errMonster = pcall(function()
+    local _MN = {} -- groups helpers/constants into one table to stay under the 200-local limit
     local monsterPanel = Instance.new("Frame", screenGui)
     monsterPanel.Name = "TayJayMonsterTargetPanel"
     monsterPanel.Size = UDim2.fromOffset(UI_LAYOUT.PanelW, 232)
@@ -3121,14 +3122,14 @@ local okMonster, errMonster = pcall(function()
     monsterInfo.TextSize = 11
     monsterInfo.TextWrapped = true
     monsterInfo.TextXAlignment = Enum.TextXAlignment.Left
-    local MONSTER_SCAN_ROOT_NAMES = {
+    _MN.MONSTER_SCAN_ROOT_NAMES = {
         "HumanoidRootPart", "RootPart", "Root", "MonsterRoot", "MainPart",
         "PrimaryPart", "Torso", "UpperTorso", "LowerTorso", "Center"
     }
     -- Strict Monster-only allow rules for Bug Evolution. A Humanoid by itself
     -- is NOT evidence that a Model is a monster: player avatars and map props
     -- may also contain Humanoids.
-    local MONSTER_NAME_HINTS = {
+    _MN.MONSTER_NAME_HINTS = {
         "monster", "mob", "enemy", "boss", "creature", "ant",
         "scorpion", "worm", "bug", "moth", "larva", "mantis",
         "crab", "slime", "dragon", "zombie", "insect", "mothstand", "void moth",
@@ -3143,18 +3144,18 @@ local okMonster, errMonster = pcall(function()
         "orchid", "anteater", "worldboss", "world boss", "raidboss"
     }
     -- NPC = ตัวละครที่ไม่ใช่ศัตรู (ร้านค้า/เควสต์/ผู้ช่วย ฯลฯ) → แยกเป็นกลุ่ม NPC เสมอ
-    local NPC_NAME_HINTS = {
+    _MN.NPC_NAME_HINTS = {
         "npc", "shop", "shopkeeper", "merchant", "vendor", "quest", "questgiver",
         "trainer", "dealer", "banker", "guide", "villager", "citizen",
         "blacksmith", "seller", "cashier", "innkeeper", "mentor", "receptionist"
     }
     -- ชื่อโฟลเดอร์/โมเดลแม่ที่บอกว่าข้างในเป็น NPC
-    local NPC_CONTAINER_HINTS = { "npc", "npcs", "shop", "shops", "vendor", "vendors", "merchant", "merchants", "safezone" }
+    _MN.NPC_CONTAINER_HINTS = { "npc", "npcs", "shop", "shops", "vendor", "vendors", "merchant", "merchants", "safezone" }
     -- แอตทริบิวต์/แท็กที่เกมมักใช้ติดป้าย NPC
-    local NPC_ATTRIBUTE_KEYS = { "IsNPC", "isNPC", "NPC", "Npc", "IsShop", "Shop", "Interactable", "Friendly", "QuestGiver" }
-    local NPC_TAG_NAMES = { "NPC", "Npc", "npc", "Shop", "Vendor", "QuestGiver" }
+    _MN.NPC_ATTRIBUTE_KEYS = { "IsNPC", "isNPC", "NPC", "Npc", "IsShop", "Shop", "Interactable", "Friendly", "QuestGiver" }
+    _MN.NPC_TAG_NAMES = { "NPC", "Npc", "npc", "Shop", "Vendor", "QuestGiver" }
     -- ไม่ใช่ทั้ง Monster และ NPC (ของประกอบฉาก/เอฟเฟกต์) → ตัดทิ้ง
-    local MONSTER_EXCLUDE_HINTS = {
+    _MN.MONSTER_EXCLUDE_HINTS = {
         "dummy", "training", "player", "character", "pet", "egg", "tool", "weapon",
         "platform", "floor", "terrain", "stand", "spawn", "portal", "gate",
         "button", "trigger", "hitbox", "effect", "vfx", "drop", "coin",
@@ -3164,21 +3165,21 @@ local okMonster, errMonster = pcall(function()
         "viewport", "icon", "image", "fake", "dead"
     }
     -- โมเดลที่อยู่ใต้โฟลเดอร์/โมเดลแม่ชื่อเหล่านี้ ถือเป็นของตั้งโชว์ → ตัดทิ้ง
-    local DISPLAY_CONTAINER_HINTS = {
+    _MN.DISPLAY_CONTAINER_HINTS = {
         "display", "displays", "statue", "statues", "decor", "decoration", "decorations",
         "prop", "props", "preview", "showcase", "viewport", "hologram", "cosmetics"
     }
     -- หลักฐานว่าเป็นศัตรูจริง (ใช้เมื่อโมเดลไม่มี Humanoid/ค่า Health)
-    local MONSTER_CONTAINER_HINTS = {
+    _MN.MONSTER_CONTAINER_HINTS = {
         "monster", "monsters", "enemy", "enemies", "mob", "mobs", "boss", "bosses", "creatures"
     }
-    local MONSTER_TAG_NAMES = { "Monster", "Enemy", "Mob", "Boss" }
-    local MONSTER_ATTRIBUTE_KEYS = { "IsMonster", "IsEnemy", "Enemy", "Monster", "Mob" }
+    _MN.MONSTER_TAG_NAMES = { "Monster", "Enemy", "Mob", "Boss" }
+    _MN.MONSTER_ATTRIBUTE_KEYS = { "IsMonster", "IsEnemy", "Enemy", "Monster", "Mob" }
     local monsterCandidates = {}
     local monsterBlockedUntil = setmetatable({}, { __mode = "k" }) -- model -> เวลาที่หมดการพัก
     local monsterTrackedTarget = nil
     local monsterNoticeText, monsterNoticeUntil = "", 0
-    local monsterCollisionSaved = {}
+    _MN.monsterCollisionSaved = {}
     local monsterNoclipList = {}
     local monsterUnknownSummary, monsterUnknownPrinted = "", ""
     local monsterEnterAt = 0 -- เวลาที่เข้าสิงเป้าหมายปัจจุบัน
@@ -3194,10 +3195,10 @@ local okMonster, errMonster = pcall(function()
     local monsterNextSelectAt = 0
     local monsterWarpWasOn = false
     local monsterWarpStarting = false
-    local MONSTER_SCAN_MIN_INTERVAL = 0.36 -- 20% faster monster discovery
-    local MONSTER_FOLLOW_INTERVAL = 0.06
+    _MN.MONSTER_SCAN_MIN_INTERVAL = 0.36 -- 20% faster monster discovery
+    _MN.MONSTER_FOLLOW_INTERVAL = 0.06
     local MONSTER_PLATFORM_SIZE = Vector3.new(16, 1, 16)
-    local MONSTER_FEET_DROP = 3
+    _MN.MONSTER_FEET_DROP = 3
     local MONSTER_STUCK_SECONDS = 10   -- HP ไม่เปลี่ยนนานเท่านี้ = ตีไม่เข้า (ของตกแต่ง/อมตะ/เข้าไม่ถึง) → ข้าม
     local MONSTER_BLOCK_SECONDS = 60   -- พักเป้าที่ถูกข้ามไว้นานเท่านี้
     -- วงโคจรรอบมอนสเตอร์ (เปิด/ปิดด้วยปุ่ม ORBIT): ขยับตลอด เป้าหมายจึงเล็ง/ตีโดนยาก
@@ -3212,24 +3213,24 @@ local okMonster, errMonster = pcall(function()
     --   Loot: warp-collect orb / acorn / buff / event (separate path)
     local MONSTER_WALK_SPEED = 60          -- fixed
     local MONSTER_WARP_MAX_HOP = 36         -- max single hop (keep under ~40)
-    local MONSTER_MOVE_COOLDOWN = 0.03
-    local MONSTER_FAR_HOP = 55             -- use hop when farther than this
-    local MONSTER_GROUND_STICK = true
-    local MONSTER_GROUND_RAY = 14
-    local MONSTER_GROUND_OFFSET = 2.2
+    _MN.MONSTER_MOVE_COOLDOWN = 0.03
+    _MN.MONSTER_FAR_HOP = 55             -- use hop when farther than this
+    _MN.MONSTER_GROUND_STICK = true
+    _MN.MONSTER_GROUND_RAY = 14
+    _MN.MONSTER_GROUND_OFFSET = 2.2
     -- VJOY_OPT: input tuning
     local MONSTER_VJOY_DEADZONE = 0.12      -- ignore tiny direction noise
-    local MONSTER_VJOY_SMOOTH = 0.28        -- 0=snappy 1=very smooth (lerp alpha)
-    local MONSTER_VJOY_MOVE_EPS = 0.04      -- only re-send Move if dir changed
-    local MONSTER_VJOY_FACE_DOT = 0.88      -- re-face when look drifts below this
-    local MONSTER_VJOY_FACE_CD = 0.12       -- min seconds between face writes
+    _MN.MONSTER_VJOY_SMOOTH = 0.28        -- 0=snappy 1=very smooth (lerp alpha)
+    _MN.MONSTER_VJOY_MOVE_EPS = 0.04      -- only re-send Move if dir changed
+    _MN.MONSTER_VJOY_FACE_DOT = 0.88      -- re-face when look drifts below this
+    _MN.MONSTER_VJOY_FACE_CD = 0.12       -- min seconds between face writes
     -- HUMAN-LIKE MOVEMENT: natural sway and smooth transitions
-    local MONSTER_IDLE_SWAY_AMOUNT = 0.3    -- subtle side-to-side sway when idle (studs)
-    local MONSTER_IDLE_SWAY_SPEED = 0.8     -- sway oscillation speed (rad/s)
-    local MONSTER_IDLE_BOUNCE_AMOUNT = 0.15 -- subtle up-down bounce when idle (studs)
-    local MONSTER_IDLE_BOUNCE_SPEED = 1.2   -- bounce oscillation speed (rad/s)
-    local MONSTER_FACE_SMOOTH_SPEED = 4.0   -- smoother facing rotation (lower = smoother)
-    local MONSTER_MOVEMENT_NOISE = 0.05     -- subtle randomness in movement direction
+    _MN.MONSTER_IDLE_SWAY_AMOUNT = 0.3    -- subtle side-to-side sway when idle (studs)
+    _MN.MONSTER_IDLE_SWAY_SPEED = 0.8     -- sway oscillation speed (rad/s)
+    _MN.MONSTER_IDLE_BOUNCE_AMOUNT = 0.15 -- subtle up-down bounce when idle (studs)
+    _MN.MONSTER_IDLE_BOUNCE_SPEED = 1.2   -- bounce oscillation speed (rad/s)
+    _MN.MONSTER_FACE_SMOOTH_SPEED = 4.0   -- smoother facing rotation (lower = smoother)
+    _MN.MONSTER_MOVEMENT_NOISE = 0.05     -- subtle randomness in movement direction
     local monsterLastMoveAt = 0
     local monsterLastFaceAt = 0
     local monsterIdleSwayPhase = math.random() * 2 * math.pi
@@ -3244,13 +3245,13 @@ local okMonster, errMonster = pcall(function()
 
     -- AUTO-DODGE: อ่านท่าที่มอนสเตอร์กำลังเล่น (AnimationTrack) ถ้าเป็นท่าโจมตี/สกิล → ลอยหนีขึ้นข้างบนชั่วคราว
     local MONSTER_DODGE_HEIGHT = 45     -- หนีขึ้นสูงจากตัวมอนสเตอร์ (studs)
-    local MONSTER_DODGE_MAX_SECONDS = 2.5
+    _MN.MONSTER_DODGE_MAX_SECONDS = 2.5
     local MONSTER_DODGE_PAD = 0.35      -- อยู่ข้างบนต่ออีกเล็กน้อยหลังท่าจบ
-    local DODGE_ANIM_HINTS = {
+    _MN.DODGE_ANIM_HINTS = {
         "attack", "skill", "slam", "bite", "cast", "strike", "smash", "charge", "spit", "shoot",
         "ability", "special", "blast", "roar", "swipe", "sting", "pounce", "ultimate", "burst", "nova", "beam", "dash"
     }
-    local DODGE_IGNORE_HINTS = {
+    _MN.DODGE_IGNORE_HINTS = {
         "idle", "walk", "run", "move", "fly", "hover", "hit", "hurt", "damage", "death", "die",
         "spawn", "stun", "react", "flinch", "emote", "land", "jump", "fall"
     }
@@ -3258,7 +3259,7 @@ local okMonster, errMonster = pcall(function()
     local monsterDodgeUntil, monsterDodgeWhy, monsterWasDodging = 0, "", false
     local monsterLastMyHealth = nil
     local learnedDangerAnims = {} -- ชื่อท่า (ตัวพิมพ์เล็ก) → จำนวนครั้งที่โดนตีระหว่างท่านี้
-    local function getMonsterRoot(model, humanoid, allowLargest)
+    function _MN.getMonsterRoot(model, humanoid, allowLargest)
         if humanoid then
             local ok, root = pcall(function() return humanoid.RootPart end)
             if ok and root and root:IsA("BasePart") then return root end
@@ -3266,7 +3267,7 @@ local okMonster, errMonster = pcall(function()
         if model.PrimaryPart and model.PrimaryPart:IsA("BasePart") then
             return model.PrimaryPart
         end
-        for _, rootName in ipairs(MONSTER_SCAN_ROOT_NAMES) do
+        for _, rootName in ipairs(_MN.MONSTER_SCAN_ROOT_NAMES) do
             local found = model:FindFirstChild(rootName, true)
             if found and found:IsA("BasePart") then return found end
         end
@@ -3287,10 +3288,10 @@ local okMonster, errMonster = pcall(function()
     end
     -- แยกชื่อเป็นคำ (CamelCase / _ / ช่องว่าง / ตัวเลข) แล้วเทียบเป็นคำ
     -- กันเคสผิด เช่น "Giant", "Plant", "Mobile", "Wormhole" ที่ไม่ใช่มอนสเตอร์
-    local tokenCache = {}
-    local function nameTokens(name)
+    _MN.tokenCache = {}
+    function _MN.nameTokens(name)
         local key = tostring(name or "")
-        local cached = tokenCache[key]
+        local cached = _MN.tokenCache[key]
         if cached then return cached[1], cached[2] end
         local spaced = key
         spaced = spaced:gsub("(%l)(%u)", "%1 %2")
@@ -3300,12 +3301,12 @@ local okMonster, errMonster = pcall(function()
         local tokens = {}
         for word in string.gmatch(spaced, "%S+") do table.insert(tokens, word) end
         local lowerName = string.lower(key)
-        tokenCache[key] = { tokens, lowerName }
+        _MN.tokenCache[key] = { tokens, lowerName }
         return tokens, lowerName
     end
     -- คำสั้น (<5 ตัวอักษร) ต้องตรงทั้งคำ (หรือเติม s) ส่วนคำยาวยอมให้เป็นส่วนหนึ่งของชื่อ เช่น "Hornet"
     local function matchesHint(name, hints)
-        local tokens, lowerName = nameTokens(name)
+        local tokens, lowerName = _MN.nameTokens(name)
         for _, hint in ipairs(hints) do
             if string.find(hint, " ", 1, true) then
                 if string.find(lowerName, hint, 1, true) then return true end
@@ -3319,38 +3320,38 @@ local okMonster, errMonster = pcall(function()
         end
         return false
     end
-    local function hasMonsterNameHint(name)
-        return matchesHint(name, MONSTER_NAME_HINTS)
+    function _MN.hasMonsterNameHint(name)
+        return matchesHint(name, _MN.MONSTER_NAME_HINTS)
     end
-    local function isExcludedMonsterName(name)
-        return matchesHint(name, MONSTER_EXCLUDE_HINTS)
+    function _MN.isExcludedMonsterName(name)
+        return matchesHint(name, _MN.MONSTER_EXCLUDE_HINTS)
     end
     local function hasNpcNameHint(name)
         -- "npc" ติดอยู่ในชื่อที่ไหนก็ถือเป็น NPC (เช่น "NPC_Ant", "AntNPC", "npcGuide")
         if string.find(string.lower(tostring(name or "")), "npc", 1, true) then return true end
-        return matchesHint(name, NPC_NAME_HINTS)
+        return matchesHint(name, _MN.NPC_NAME_HINTS)
     end
     local CollectionServiceRef = game:GetService("CollectionService")
     -- หลักฐาน NPC ที่ "แน่นอน": ชื่อ / โฟลเดอร์แม่ / แอตทริบิวต์ / แท็ก
-    local function hasStrongNpcEvidence(model)
+    function _MN.hasStrongNpcEvidence(model)
         if hasNpcNameHint(model.Name) then return true, "name" end
         -- เดินขึ้นไปดูโมเดลแม่/โฟลเดอร์ (ลูกของ NPC ถือเป็น NPC ด้วย)
         local parent = model.Parent
         while parent and parent ~= workspace and parent ~= game do
             local parentName = string.lower(parent.Name)
             if hasNpcNameHint(parent.Name) or string.find(parentName, "safezone", 1, true)
-                or matchesHint(parent.Name, NPC_CONTAINER_HINTS) then
+                or matchesHint(parent.Name, _MN.NPC_CONTAINER_HINTS) then
                 return true, "parent:" .. parent.Name
             end
             parent = parent.Parent
         end
-        for _, key in ipairs(NPC_ATTRIBUTE_KEYS) do
+        for _, key in ipairs(_MN.NPC_ATTRIBUTE_KEYS) do
             local ok, value = pcall(function() return model:GetAttribute(key) end)
             if ok and value ~= nil and value ~= false and value ~= 0 and value ~= "" then
                 return true, "attr:" .. key
             end
         end
-        for _, tag in ipairs(NPC_TAG_NAMES) do
+        for _, tag in ipairs(_MN.NPC_TAG_NAMES) do
             local ok, tagged = pcall(function() return CollectionServiceRef:HasTag(model, tag) end)
             if ok and tagged then return true, "tag:" .. tag end
         end
@@ -3358,13 +3359,13 @@ local okMonster, errMonster = pcall(function()
     end
     -- หลักฐาน NPC แบบ "อ่อน": มีปุ่มคุย/คลิก (ProximityPrompt/ClickDetector/Dialog)
     -- ใช้ตัดสินเฉพาะโมเดลที่ชื่อไม่เข้าข่ายมอนสเตอร์ เพื่อไม่ให้มอนสเตอร์จริงถูกจัดเป็น NPC ผิด
-    local function hasInteractionEvidence(model)
+    function _MN.hasInteractionEvidence(model)
         return model:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil
             or model:FindFirstChildWhichIsA("ClickDetector", true) ~= nil
             or model:FindFirstChildWhichIsA("Dialog", true) ~= nil
     end
     -- Generic human NPCs may have no NPC tag/name or interaction prompt.
-    local function hasHumanNpcBody(model, humanoid)
+    function _MN.hasHumanNpcBody(model, humanoid)
         if not humanoid then return false end
         local head = model:FindFirstChild("Head", true)
         local torso = model:FindFirstChild("UpperTorso", true)
@@ -3373,7 +3374,7 @@ local okMonster, errMonster = pcall(function()
         local root = model:FindFirstChild("HumanoidRootPart", true) or model.PrimaryPart
         return head ~= nil and torso ~= nil and root ~= nil and root:IsA("BasePart")
     end
-    local function readHealthAttribute(model)
+    function _MN.readHealthAttribute(model)
         for _, key in ipairs({ "Health", "HP", "CurrentHealth" }) do
             local ok, value = pcall(function() return model:GetAttribute(key) end)
             if ok and type(value) == "number" then
@@ -3395,14 +3396,14 @@ local okMonster, errMonster = pcall(function()
         end
         local hv = model:FindFirstChild("Health", true)
         if hv and (hv:IsA("NumberValue") or hv:IsA("IntValue")) then return true end
-        return readHealthAttribute(model) ~= nil
+        return _MN.readHealthAttribute(model) ~= nil
     end
     local function isInDisplayContainer(model)
         local camera = workspace.CurrentCamera
         if camera and model:IsDescendantOf(camera) then return true end
         local parent = model.Parent
         while parent and parent ~= workspace and parent ~= game do
-            if matchesHint(parent.Name, DISPLAY_CONTAINER_HINTS) then return true end
+            if matchesHint(parent.Name, _MN.DISPLAY_CONTAINER_HINTS) then return true end
             parent = parent.Parent
         end
         return false
@@ -3411,14 +3412,14 @@ local okMonster, errMonster = pcall(function()
     local function hasMonsterEvidence(model)
         local parent = model.Parent
         while parent and parent ~= workspace and parent ~= game do
-            if matchesHint(parent.Name, MONSTER_CONTAINER_HINTS) then return true end
+            if matchesHint(parent.Name, _MN.MONSTER_CONTAINER_HINTS) then return true end
             parent = parent.Parent
         end
-        for _, tag in ipairs(MONSTER_TAG_NAMES) do
+        for _, tag in ipairs(_MN.MONSTER_TAG_NAMES) do
             local ok, tagged = pcall(function() return CollectionServiceRef:HasTag(model, tag) end)
             if ok and tagged then return true end
         end
-        for _, key in ipairs(MONSTER_ATTRIBUTE_KEYS) do
+        for _, key in ipairs(_MN.MONSTER_ATTRIBUTE_KEYS) do
             local ok, value = pcall(function() return model:GetAttribute(key) end)
             if ok and value == true then return true end
         end
@@ -3436,7 +3437,7 @@ local okMonster, errMonster = pcall(function()
         return key
     end
     local currentGuiNames = {}
-    local function collectGuiNames()
+    function _MN.collectGuiNames()
         local names = {}
         local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
         if not playerGui then return names end
@@ -3458,20 +3459,20 @@ local okMonster, errMonster = pcall(function()
         end
         return names
     end
-    local function looksAnimated(model)
+    function _MN.looksAnimated(model)
         return model:FindFirstChildWhichIsA("Animator", true) ~= nil
             or model:FindFirstChildWhichIsA("AnimationController", true) ~= nil
     end
     -- ผลลัพธ์: "Monster" | "NPC" | nil  และ (ตัวที่ 3) true = ไม่มีค่า HP แต่มีหลักฐานว่าเป็นศัตรู
-    local function classifyModel(model, humanoid)
-        local monsterNamed = hasMonsterNameHint(model.Name)
+    function _MN.classifyModel(model, humanoid)
+        local monsterNamed = _MN.hasMonsterNameHint(model.Name)
         local npcNamed = hasNpcNameHint(model.Name)
         local guiBoss = currentGuiNames[normalizeKey(model.Name)] ~= nil
-        if isExcludedMonsterName(model.Name) and not npcNamed then return nil end
+        if _MN.isExcludedMonsterName(model.Name) and not npcNamed then return nil end
         if not monsterNamed and not npcNamed and not humanoid and not guiBoss then return nil end
         -- ของตั้งโชว์/พร็อพ/โมเดลในกล้อง ไม่ใช่ทั้ง Monster และ NPC
         if isInDisplayContainer(model) then return nil end
-        local strongNpc, npcReason = hasStrongNpcEvidence(model)
+        local strongNpc, npcReason = _MN.hasStrongNpcEvidence(model)
         if strongNpc then return "NPC", npcReason end
         -- ชื่อตรงกับแถบบอส/HUD ของเกม → บอสแน่นอน
         if guiBoss then return "Monster", "boss-hud", not hasHealthSource(model, humanoid) end
@@ -3479,11 +3480,11 @@ local okMonster, errMonster = pcall(function()
             -- ชื่อเข้าข่ายอย่างเดียวไม่พอ: ต้องมี HP จริง, อยู่ในกลุ่ม/แท็กศัตรู, หรือมี Animator (ตัวเป็น ๆ ขยับได้)
             if hasHealthSource(model, humanoid) then return "Monster", "name+hp" end
             if hasMonsterEvidence(model) then return "Monster", "name+container", true end
-            if looksAnimated(model) then return "Monster", "name+animator", true end
+            if _MN.looksAnimated(model) then return "Monster", "name+animator", true end
             return nil
         end
-        if humanoid and hasInteractionEvidence(model) then return "NPC", "interaction" end
-        if humanoid and not monsterNamed and not hasMonsterEvidence(model) and hasHealthSource(model, humanoid) and hasHumanNpcBody(model, humanoid) then
+        if humanoid and _MN.hasInteractionEvidence(model) then return "NPC", "interaction" end
+        if humanoid and not monsterNamed and not hasMonsterEvidence(model) and hasHealthSource(model, humanoid) and _MN.hasHumanNpcBody(model, humanoid) then
             return "NPC", "humanoid-rig"
         end
         return nil
@@ -3506,7 +3507,7 @@ local okMonster, errMonster = pcall(function()
             end
             return hp, maxHp, hp > 0
         end
-        local attrHp, attrMax = readHealthAttribute(model)
+        local attrHp, attrMax = _MN.readHealthAttribute(model)
         if attrHp then
             local hp = math.max(0, attrHp)
             return hp, math.max(1, attrMax > 0 and attrMax or hp), hp > 0
@@ -3514,7 +3515,7 @@ local okMonster, errMonster = pcall(function()
         if allowNoHealth then return 1, 1, model.Parent ~= nil end
         return 0, 1, false
     end
-    local function isPlayerCharacter(model, playerCharacters)
+    function _MN.isPlayerCharacter(model, playerCharacters)
         if playerCharacters[model] then return true end
         for character in pairs(playerCharacters) do
             if model:IsDescendantOf(character) then return true end
@@ -3522,28 +3523,28 @@ local okMonster, errMonster = pcall(function()
         return false
     end
     local monsterGroupCounts = { Monster = 0, NPC = 0 }
-    local function scanMonsterModels()
+    function _MN.scanMonsterModels()
         local playerCharacters = {}
         for _, player in ipairs(Players:GetPlayers()) do
             if player.Character then playerCharacters[player.Character] = true end
         end
         local found, seen = {}, {}
         local counts = { Monster = 0, NPC = 0 }
-        currentGuiNames = collectGuiNames()
+        currentGuiNames = _MN.collectGuiNames()
         local unknown = {}
         for _, obj in ipairs(workspace:GetDescendants()) do
             if obj:IsA("Model") and obj.Parent and not seen[obj] then
                 seen[obj] = true
-                if not isPlayerCharacter(obj, playerCharacters) then
+                if not _MN.isPlayerCharacter(obj, playerCharacters) then
                     local humanoid = obj:FindFirstChildOfClass("Humanoid")
                     -- Monster ต้องมีชื่อเข้าข่ายเสมอ (Humanoid อย่างเดียวไม่พอ)
                     -- NPC จัดแยกด้วยชื่อ/โฟลเดอร์/แอตทริบิวต์/แท็ก/ปุ่มคุย
-                    local kind, reason, noHealth = classifyModel(obj, humanoid)
-                    if not kind and humanoid and hasHealthSource(obj, humanoid) and not isExcludedMonsterName(obj.Name) and not isInDisplayContainer(obj) then
+                    local kind, reason, noHealth = _MN.classifyModel(obj, humanoid)
+                    if not kind and humanoid and hasHealthSource(obj, humanoid) and not _MN.isExcludedMonsterName(obj.Name) and not isInDisplayContainer(obj) then
                         table.insert(unknown, { name = obj.Name, maxHp = tonumber(humanoid.MaxHealth) or 0 })
                     end
                     if kind then
-                        local root = getMonsterRoot(obj, humanoid, kind == "Monster")
+                        local root = _MN.getMonsterRoot(obj, humanoid, kind == "Monster")
                         if root and root:IsDescendantOf(obj) then
                             local allowNoHealth = (kind == "NPC") or noHealth == true
                             local hp, maxHp, alive = readMonsterHealth(obj, humanoid, allowNoHealth)
@@ -3612,10 +3613,10 @@ local okMonster, errMonster = pcall(function()
         candidate.health = hp
         candidate.maxHealth = maxHp
         candidate.alive = alive
-        candidate.root = getMonsterRoot(model, humanoid, candidate.kind == "Monster")
+        candidate.root = _MN.getMonsterRoot(model, humanoid, candidate.kind == "Monster")
         return alive and candidate.root ~= nil
     end
-    local function monsterIsBossCandidate(candidate)
+    function _MN.monsterIsBossCandidate(candidate)
         if not candidate then return false end
         if candidate.reason == "boss-hud" then return true end
         local n = string.lower(tostring(candidate.name or ""))
@@ -3628,7 +3629,7 @@ local okMonster, errMonster = pcall(function()
             or string.find(n, "boss", 1, true) ~= nil
     end
     -- Prefer world bosses within BOSS_PRIORITY_RANGE over nearer trash mobs.
-    local BOSS_PRIORITY_RANGE = 600
+    _MN.BOSS_PRIORITY_RANGE = 600
     local function nearestMonster(origin, ignoreModel)
         local best, bestDistance = nil, math.huge
         local bestBoss, bestBossDistance = nil, math.huge
@@ -3639,7 +3640,7 @@ local okMonster, errMonster = pcall(function()
                     best = candidate
                     bestDistance = distance
                 end
-                if monsterIsBossCandidate(candidate) and distance <= BOSS_PRIORITY_RANGE and distance < bestBossDistance then
+                if _MN.monsterIsBossCandidate(candidate) and distance <= _MN.BOSS_PRIORITY_RANGE and distance < bestBossDistance then
                     bestBoss = candidate
                     bestBossDistance = distance
                 end
@@ -3696,7 +3697,7 @@ local okMonster, errMonster = pcall(function()
             setMonsterPanelStatus("👾 MONSTER: OFF", "ปิดอยู่ • กด MONSTER ในตารางเพื่อเริ่มค้นหา", 0, 1)
         end
     end
-    local function ensureMonsterPlatform()
+    function _MN.ensureMonsterPlatform()
         if not monsterPlatform or not monsterPlatform.Parent then
             local part = Instance.new("Part")
             part.Name = "TayJayMonsterWarpPlatform"
@@ -3716,15 +3717,15 @@ local okMonster, errMonster = pcall(function()
         end
         return monsterPlatform
     end
-    local function placeMonsterPlatform(position)
-        local platform = ensureMonsterPlatform()
+    function _MN.placeMonsterPlatform(position)
+        local platform = _MN.ensureMonsterPlatform()
         platform.CFrame = CFrame.new(
             position.X,
-            position.Y - MONSTER_FEET_DROP - MONSTER_PLATFORM_SIZE.Y / 2,
+            position.Y - _MN.MONSTER_FEET_DROP - MONSTER_PLATFORM_SIZE.Y / 2,
             position.Z
         )
     end
-    local function destroyMonsterPlatform()
+    function _MN.destroyMonsterPlatform()
         local old = monsterPlatform
         monsterPlatform = nil
         if _tjMovementController then
@@ -3744,28 +3745,28 @@ local okMonster, errMonster = pcall(function()
         return nil
     end
     -- ท่าไหนอันตราย: ชื่อเข้าข่ายโจมตี/สกิล (และไม่ใช่ท่าเดิน/ยืนนิ่ง/โดนตี) หรือเป็นท่าที่เคยทำให้เราเสียเลือด
-    local function detectMonsterAttack(target)
+    function _MN.detectMonsterAttack(target)
         local tracks = getMonsterTracks(target)
         if not tracks then return false end
         for _, track in ipairs(tracks) do
             local name = tostring(track.Name or "")
             local learned = learnedDangerAnims[string.lower(name)] ~= nil
-            local hinted = matchesHint(name, DODGE_ANIM_HINTS) and not matchesHint(name, DODGE_IGNORE_HINTS)
+            local hinted = matchesHint(name, _MN.DODGE_ANIM_HINTS) and not matchesHint(name, _MN.DODGE_IGNORE_HINTS)
             if learned or hinted then
                 local length = tonumber(track.Length) or 1
                 local position = tonumber(track.TimePosition) or 0
-                return true, name, math.clamp(length - position, 0.2, MONSTER_DODGE_MAX_SECONDS)
+                return true, name, math.clamp(length - position, 0.2, _MN.MONSTER_DODGE_MAX_SECONDS)
             end
         end
         return false
     end
     -- เรียนรู้: ตอนเราเสียเลือด ท่าที่ไม่วนซ้ำและไม่ใช่ท่าธรรมดาที่กำลังเล่นอยู่ ถือว่าอันตราย
-    local function learnDanger(target)
+    function _MN.learnDanger(target)
         local tracks = getMonsterTracks(target)
         if not tracks then return end
         for _, track in ipairs(tracks) do
             local name = tostring(track.Name or "")
-            if not track.Looped and not matchesHint(name, DODGE_IGNORE_HINTS) then
+            if not track.Looped and not matchesHint(name, _MN.DODGE_IGNORE_HINTS) then
                 local key = string.lower(name)
                 if learnedDangerAnims[key] == nil then
                     learnedDangerAnims[key] = 0
@@ -3777,17 +3778,17 @@ local okMonster, errMonster = pcall(function()
     end
     -- ปิดการชนของตัวละครตัวเองระหว่างติดตาม: ไม่งั้นตัวมอนสเตอร์ดัน/ชนตัวละคร แล้วโดนดึงกลับทุกครั้ง = กระตุก
     -- monsterNoclipStep disabled: removed from monster table (no collision strip)
-    local function monsterDisableCollision(character)
+    function _MN.monsterDisableCollision(character)
         -- no-op: do not disable collision while farming monsters
         monsterNoclipList = {}
     end
-    local function monsterNoclipStep()
+    function _MN.monsterNoclipStep()
         -- no-op
     end
-    local function monsterRestoreCollision()
-        for part in pairs(monsterCollisionSaved) do
+    function _MN.monsterRestoreCollision()
+        for part in pairs(_MN.monsterCollisionSaved) do
             if part and part.Parent then pcall(function() part.CanCollide = true end) end
-            monsterCollisionSaved[part] = nil
+            _MN.monsterCollisionSaved[part] = nil
         end
     end
     -- =========================================================
@@ -3806,13 +3807,13 @@ local okMonster, errMonster = pcall(function()
       params.FilterType = Enum.RaycastFilterType.Exclude
       params.FilterDescendantsInstances = ignoreList or {}
       params.IgnoreWater = true
-      local result = workspace:Raycast(origin, Vector3.new(0, -(MONSTER_GROUND_RAY + 4), 0), params)
+      local result = workspace:Raycast(origin, Vector3.new(0, -(_MN.MONSTER_GROUND_RAY + 4), 0), params)
       if result then
-         return result.Position.Y + MONSTER_GROUND_OFFSET
+         return result.Position.Y + _MN.MONSTER_GROUND_OFFSET
       end
       return position.Y
     end
-    local function monsterEnsureWalkSpeed(character)
+    function _MN.monsterEnsureWalkSpeed(character)
       if not character then
          monsterCachedHum = nil
          return nil
@@ -3850,7 +3851,7 @@ local okMonster, errMonster = pcall(function()
       end
       return hum
     end
-    local function monsterSoftApply(myRoot, desiredCF, character, targetModel, dt, aerial, allowWarp)
+    function _MN.monsterSoftApply(myRoot, desiredCF, character, targetModel, dt, aerial, allowWarp)
       local now = os.clock()
       dt = tonumber(dt) or 0.016
       if dt <= 0 then dt = 0.016 elseif dt > 0.1 then dt = 0.1 end
@@ -3861,10 +3862,10 @@ local okMonster, errMonster = pcall(function()
       local distance = delta.Magnitude
       local horiz = Vector3.new(delta.X, 0, delta.Z)
       local horizDist = horiz.Magnitude
-      local hum = monsterEnsureWalkSpeed(character)
+      local hum = _MN.monsterEnsureWalkSpeed(character)
 
       if aerial then
-         if now - monsterLastMoveAt < MONSTER_MOVE_COOLDOWN then
+         if now - monsterLastMoveAt < _MN.MONSTER_MOVE_COOLDOWN then
             return false, "cooldown"
          end
          monsterVjoyDirSmoothed = Vector3.zero
@@ -3885,8 +3886,8 @@ local okMonster, errMonster = pcall(function()
       end
 
       -- FAR hop only for boss/event (WARP_BOSS_EVENT_ONLY); normal mobs use joystick only
-      if allowWarp and horizDist > MONSTER_FAR_HOP then
-         if now - monsterLastMoveAt < MONSTER_MOVE_COOLDOWN then
+      if allowWarp and horizDist > _MN.MONSTER_FAR_HOP then
+         if now - monsterLastMoveAt < _MN.MONSTER_MOVE_COOLDOWN then
             return false, "cooldown"
          end
          monsterVjoyDirSmoothed = Vector3.zero
@@ -3894,7 +3895,7 @@ local okMonster, errMonster = pcall(function()
          local hop = math.min(horizDist, MONSTER_WARP_MAX_HOP)
          local step = horiz.Unit * hop
          local dest = from + step
-         if MONSTER_GROUND_STICK then
+         if _MN.MONSTER_GROUND_STICK then
             local gy = monsterGroundY(dest, { character, targetModel })
             if math.abs(gy - dest.Y) < 18 then
                dest = Vector3.new(dest.X, gy, dest.Z)
@@ -3917,7 +3918,7 @@ local okMonster, errMonster = pcall(function()
 
       -- Add subtle movement noise for more natural, human-like movement
       local nowTime = os.clock()
-      local movementNoise = MONSTER_MOVEMENT_NOISE
+      local movementNoise = _MN.MONSTER_MOVEMENT_NOISE
       
       local raw = Vector3.zero
       if horizDist > MONSTER_VJOY_DEADZONE then
@@ -3935,7 +3936,7 @@ local okMonster, errMonster = pcall(function()
          end
       end
 
-      local a = 1 - math.exp(-math.max(MONSTER_VJOY_SMOOTH, 0.05) * 60 * dt)
+      local a = 1 - math.exp(-math.max(_MN.MONSTER_VJOY_SMOOTH, 0.05) * 60 * dt)
       a = math.clamp(a, 0.08, 0.85)
       monsterVjoyDirSmoothed = monsterVjoyDirSmoothed:Lerp(raw, a)
       if monsterVjoyDirSmoothed.Magnitude < MONSTER_VJOY_DEADZONE * 0.5 then
@@ -3947,17 +3948,17 @@ local okMonster, errMonster = pcall(function()
       monsterVjoyLastSent = monsterVjoyDirSmoothed
 
       -- Smooth facing with gradual rotation (no snapping)
-      if horizDist > 1.0 and now - monsterLastFaceAt >= MONSTER_VJOY_FACE_CD then
+      if horizDist > 1.0 and now - monsterLastFaceAt >= _MN.MONSTER_VJOY_FACE_CD then
          local want = horiz.Unit
          local flatLook = Vector3.new(current.LookVector.X, 0, current.LookVector.Z)
          if flatLook.Magnitude > 0.05 then
             local dot = flatLook.Unit:Dot(want)
-            if dot < MONSTER_VJOY_FACE_DOT then
+            if dot < _MN.MONSTER_VJOY_FACE_DOT then
                -- Calculate smooth rotation instead of direct snap
                local currentLook = flatLook.Unit
                local targetLook = want
                local angle = math.acos(math.clamp(dot, -1, 1))
-               local smoothAngle = angle * math.min(MONSTER_FACE_SMOOTH_SPEED * dt, 1)
+               local smoothAngle = angle * math.min(_MN.MONSTER_FACE_SMOOTH_SPEED * dt, 1)
                
                -- Slerp (spherical interpolation) for smooth rotation
                local sinAngle = math.sin(smoothAngle)
@@ -3980,12 +3981,12 @@ local okMonster, errMonster = pcall(function()
       -- Add natural idle sway and bounce when standing still (no movement input)
       if monsterVjoyDirSmoothed.Magnitude < 0.01 and horizDist < 2.0 then
          -- Update idle animation phases
-         monsterIdleSwayPhase = monsterIdleSwayPhase + MONSTER_IDLE_SWAY_SPEED * dt
-         monsterIdleBouncePhase = monsterIdleBouncePhase + MONSTER_IDLE_BOUNCE_SPEED * dt
+         monsterIdleSwayPhase = monsterIdleSwayPhase + _MN.MONSTER_IDLE_SWAY_SPEED * dt
+         monsterIdleBouncePhase = monsterIdleBouncePhase + _MN.MONSTER_IDLE_BOUNCE_SPEED * dt
          
          -- Calculate sway and bounce offsets
-         local swayOffset = math.sin(monsterIdleSwayPhase) * MONSTER_IDLE_SWAY_AMOUNT
-         local bounceOffset = math.sin(monsterIdleBouncePhase) * MONSTER_IDLE_BOUNCE_AMOUNT
+         local swayOffset = math.sin(monsterIdleSwayPhase) * _MN.MONSTER_IDLE_SWAY_AMOUNT
+         local bounceOffset = math.sin(monsterIdleBouncePhase) * _MN.MONSTER_IDLE_BOUNCE_AMOUNT
          
          -- Apply subtle position offset for natural idle movement
          if now - monsterLastMoveAt > 0.5 then  -- Only apply after standing for a moment
@@ -4072,7 +4073,7 @@ local okMonster, errMonster = pcall(function()
               or string.find(string.lower(target.name), "event", 1, true) ~= nil
               or string.find(string.lower(target.name), "queen", 1, true) ~= nil
            ))
-      monsterSoftApply(myRoot, destination, character, target.model, dt, aerial, allowWarp)
+      _MN.monsterSoftApply(myRoot, destination, character, target.model, dt, aerial, allowWarp)
       monsterLastRoot = targetRoot
     end
     stopMonsterWarp = function(returnHome)
@@ -4108,7 +4109,7 @@ local okMonster, errMonster = pcall(function()
         monsterDodgeUntil, monsterWasDodging, monsterLastMyHealth = 0, false, nil
         monsterNoclipList = {}
         if MonsterMove then pcall(function() MonsterMove:Stop() end) end
-        monsterRestoreCollision()
+        _MN.monsterRestoreCollision()
         if monsterHiddenCharacter then
             setInvisibility(monsterHiddenCharacter, false)
             monsterHiddenCharacter = nil
@@ -4124,7 +4125,7 @@ local okMonster, errMonster = pcall(function()
         monsterHome = nil
         monsterOwner = nil
         monsterWarpWasOn = false
-        destroyMonsterPlatform()
+        _MN.destroyMonsterPlatform()
         if _tjMovementController then
             _tjMovementController:Release("MONSTER")
         end
@@ -4174,7 +4175,7 @@ local okMonster, errMonster = pcall(function()
         if flat.Magnitude < 0.05 then return Vector3.new(0, 0, -1) end
         return flat.Unit
     end
-    local function skillDirectionTo(targetPos)
+    function _MN.skillDirectionTo(targetPos)
         local char = LocalPlayer.Character
         local root = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
         if not root then return skillLookDirection() end
@@ -4216,7 +4217,7 @@ local okMonster, errMonster = pcall(function()
             targetRoot = monsterCurrent.root
         end
         if targetRoot then
-            return skillFireMove(skillDirectionTo(targetRoot.Position), nil)
+            return skillFireMove(_MN.skillDirectionTo(targetRoot.Position), nil)
         end
         return skillFireMove(skillLookDirection(), nil)
     end
@@ -4248,16 +4249,16 @@ local okMonster, errMonster = pcall(function()
     local farmLastGainAt = 0
     local farmPendingCollectAt = 0
     -- WARP_BOSS_EVENT_ONLY keywords + common event/chest names from live Shout logs
-    local FARM_LOOT_KEYWORDS = {
+    _MN.FARM_LOOT_KEYWORDS = {
         "event", "boss", "queen", "raid", "worldboss", "world boss",
         "limited", "special event", "boss drop", "boss orb",
         "treasure", "chest", "reward", "gift", "crate", "loot",
         "stampede", "golden", "orchid", "mantis", "powerup", "magnet",
         "x2", "mega bite", "frenzy",
     }
-    local function farmIsLootName(name)
+    function _MN.farmIsLootName(name)
         local n = string.lower(tostring(name or ""))
-        for _, key in ipairs(FARM_LOOT_KEYWORDS) do
+        for _, key in ipairs(_MN.FARM_LOOT_KEYWORDS) do
             if string.find(n, key, 1, true) then return true end
         end
         return false
@@ -4270,7 +4271,7 @@ local okMonster, errMonster = pcall(function()
         end
         return type(oid) == "number" and oid or nil
     end
-    local function farmLootReachable(obj, root)
+    function _MN.farmLootReachable(obj, root)
         if not obj or not root then return false end
         local pos = obj.Position
         -- skip items buried deep under terrain / stuck in rock geometry
@@ -4280,7 +4281,7 @@ local okMonster, errMonster = pcall(function()
         return true
     end
     -- Soft unstuck when horizontal progress stalls (rocks / collisions)
-    local function farmTryUnstuck(root, character, now)
+    function _MN.farmTryUnstuck(root, character, now)
         if not root then return end
         local pos = root.Position
         if not farmLastPos then
@@ -4313,13 +4314,13 @@ local okMonster, errMonster = pcall(function()
         monsterNoticeUntil = now + 2.5
     end
     -- Warp-collect: event/boss loot + (during event window) any orb with Id; skip reject/unreachable
-    local function farmWarpCollectLoot()
+    function _MN.farmWarpCollectLoot()
         local character = LocalPlayer.Character
         if not character then return end
         local root = character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
         if not root then return end
         local now = os.clock()
-        farmTryUnstuck(root, character, now)
+        _MN.farmTryUnstuck(root, character, now)
         if farmOrbTouchAt > 0 and now - farmOrbTouchAt < 0.28 then return end
         local eventActive = now < farmEventUntil
         local best, bestDist = nil, eventActive and 120 or 90
@@ -4331,9 +4332,9 @@ local okMonster, errMonster = pcall(function()
                     local label = obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "")
                     local oid = farmOidOf(obj)
                     local rejected = oid and farmRejectUntil[oid] and farmRejectUntil[oid] > now
-                    local nameHit = farmIsLootName(label)
+                    local nameHit = _MN.farmIsLootName(label)
                     local eventOrb = eventActive and oid ~= nil
-                    if not rejected and (nameHit or eventOrb) and farmLootReachable(obj, root) then
+                    if not rejected and (nameHit or eventOrb) and _MN.farmLootReachable(obj, root) then
                         local d = (obj.Position - root.Position).Magnitude
                         if d < bestDist and d > 0.5 then
                             best, bestDist = obj, d
@@ -4368,7 +4369,7 @@ local okMonster, errMonster = pcall(function()
         if hop > 1.2 and delta.Magnitude > 1e-4 then
             local dest = from + delta.Unit * hop
             dest = Vector3.new(dest.X, math.max(dest.Y, from.Y + 1.5), dest.Z)
-            if MONSTER_GROUND_STICK then
+            if _MN.MONSTER_GROUND_STICK then
                 local gy = monsterGroundY(dest, { character })
                 if math.abs(gy - dest.Y) < 18 then
                     dest = Vector3.new(dest.X, math.max(gy + 2.5, dest.Y), dest.Z)
@@ -4494,7 +4495,7 @@ local okMonster, errMonster = pcall(function()
                         nextMove = now + 0.15  -- poll until Move skill ready
                     end
                 end
-                farmWarpCollectLoot()
+                _MN.farmWarpCollectLoot()
             end
             task.wait(0.05)
         end
@@ -4924,8 +4925,8 @@ trackConnection(orbitBtn.Activated:Connect(function()
                 else
                     followAccumulator = followAccumulator + dt
                     if (monsterScanDirty or (now - monsterLastScan) >= 1.0)
-                        and (now - monsterLastScan) >= MONSTER_SCAN_MIN_INTERVAL then
-                        local count = scanMonsterModels()
+                        and (now - monsterLastScan) >= _MN.MONSTER_SCAN_MIN_INTERVAL then
+                        local count = _MN.scanMonsterModels()
                         refreshMonsterFilterUI()
                         if count == 0 then
                             setMonsterPanelStatus("👾 MONSTER WARP: SEARCHING", "ยังไม่พบ Monster • ระบบจะค้นหาอีกเมื่อมีโมเดลใหม่"
@@ -4934,7 +4935,7 @@ trackConnection(orbitBtn.Activated:Connect(function()
                             setMonsterPanelStatus("👾 MONSTER WARP: FOUND " .. tostring(count), "พบเป้าหมาย • กำลังเลือก Monster ที่ใกล้ที่สุด", 0, 1)
                         end
                     end
-                    if followAccumulator >= MONSTER_FOLLOW_INTERVAL then
+                    if followAccumulator >= _MN.MONSTER_FOLLOW_INTERVAL then
                         followAccumulator = 0
                         local target = monsterCurrent
                         if target then
@@ -4987,7 +4988,7 @@ trackConnection(orbitBtn.Activated:Connect(function()
                                 setInvisibility(character, true)
                                 monsterHiddenCharacter = character
                             end
-                            monsterDisableCollision(character)
+                            _MN.monsterDisableCollision(character)
                             if myRoot.Anchored then myRoot.Anchored = false end
                             if myHumanoid.Sit then myHumanoid.Sit = false end
                             -- การวางตำแหน่งทำใน monsterGlueStep ทุกเฟรม (ไม่ทำที่นี่แล้ว เพื่อไม่ให้กระตุก)
@@ -4997,12 +4998,12 @@ trackConnection(orbitBtn.Activated:Connect(function()
                             if target.reason ~= "boss-hud" and monsterFilterMode == "Monster" and monsterDodgeOn then
                                 local myHpNow = myHumanoid.Health
                                 if monsterLastMyHealth and myHpNow < monsterLastMyHealth - 0.5 then
-                                    learnDanger(target)
+                                    _MN.learnDanger(target)
                                     monsterDodgeUntil = math.max(monsterDodgeUntil, now + 0.8)
                                     monsterDodgeWhy = "HIT"
                                 end
                                 monsterLastMyHealth = myHpNow
-                                local isAttack, attackName, remaining = detectMonsterAttack(target)
+                                local isAttack, attackName, remaining = _MN.detectMonsterAttack(target)
                                 if isAttack then
                                     monsterDodgeUntil = math.max(monsterDodgeUntil, now + remaining + MONSTER_DODGE_PAD)
                                     monsterDodgeWhy = attackName
