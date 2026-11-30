@@ -3,7 +3,20 @@
 **Repository:** dailizer33-cloud/NEWTJ  
 **Date Started:** 2026-11-30  
 **Last Updated:** 2026-11-30 16:44  
-**Status:** A1–A5 Complete (A4+A5 ที่ commit `ba6b836`) • รอทดสอบใน Delta
+**Status:** A1–A5 Complete • respawn resume fix pending Delta retest
+
+---
+
+## ข้อ 5 (2026-12-01)
+
+Delta: ข้อ 1–4 ผ่าน. ข้อ 5 ไม่ผ่าน — WARP ยังเดินต่อ ทั้งที่ปุ่ม Monster เปิดอยู่แต่ไม่จับเป้า.
+
+สาเหตุใน `main.lua`:
+- ตอน HP หมด ลูปเรียก `stopMonsterWarp` ก่อน `CharacterRemoving` ทำให้ latch resume กลายเป็น false
+- ถ้า WARP ยังเป็นเจ้าของ `monsterGlueStep` ออกทันที แต่สถานะ Monster ค้างได้
+- พื้น WARP ที่ยังไม่ถูกลบทำให้ `Acquire("MONSTER")` ล้ม แล้ว WARP เดินต่อ
+
+แก้แล้ว: จำ resume ก่อนหยุด, เกิดใหม่แล้วสตาร์ท Monster ใหม่ (กด WARP เองยังยกเลิก resume), ทำลายพื้นค้างตอนส่งต่อสิทธิ์, และถ้ายึดสิทธิ์ไม่ได้จะปิดปุ่ม Monster ไม่ให้ค้าง ON. ปุ่มเมนูข้อ 8 เป็นแค่แสดง/ซ่อนแผง ไม่ใช่สวิตช์ฟาร์ม.
 
 ---
 

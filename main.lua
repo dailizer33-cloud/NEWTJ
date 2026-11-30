@@ -714,7 +714,7 @@ function _tjMovementController:Acquire(nextOwner, stopPrevious)
         if self.PlatformOwner and self.PlatformOwner ~= nextOwner then
             local oldPlatform = self.Platform
             if oldPlatform and oldPlatform.Parent then
-                return false, "previous movement platform is still active"
+                pcall(function() oldPlatform:Destroy() end)
             end
             self.PlatformOwner, self.Platform = nil, nil
             _G.TAYJAY_PLATFORM_OWNER = nil
@@ -740,8 +740,7 @@ function _tjMovementController:Acquire(nextOwner, stopPrevious)
     if self.PlatformOwner and self.PlatformOwner ~= nextOwner then
         local oldPlatform = self.Platform
         if oldPlatform and oldPlatform.Parent then
-            self.Transition = false
-            return false, "previous movement platform is still active"
+            pcall(function() oldPlatform:Destroy() end)
         end
         self.PlatformOwner, self.Platform = nil, nil
         _G.TAYJAY_PLATFORM_OWNER = nil
@@ -2311,6 +2310,7 @@ local function updateKaBtnDisplay()
     targetGui.Visible = (states.KillAura or states.AutoWarp or states.NormalKillAura or states.DNWarp)
 end
 updateKaBtnDisplay()
+_G.TAYJAY_REFRESH_WARP_BTN = updateKaBtnDisplay
 local _tjStopWarpPhysicsConnections
 do
     -- WARP (ปุ่มวงกลม): ขอสิทธิ์การเคลื่อนที่ก่อนเริ่มทุกครั้ง
@@ -2767,6 +2767,9 @@ local shadowThread = task.spawn(function()
         stopShadowHunterVisuals()
         if type(TargetService) == "table" and TargetService.Source == "warp" then
             TargetService:Unlock("movement_owner_switch")
+        end
+        if type(_G.TAYJAY_REFRESH_WARP_BTN) == "function" then
+            pcall(_G.TAYJAY_REFRESH_WARP_BTN)
         end
         return true
     end
@@ -4213,6 +4216,14 @@ local okMonster, errMonster = pcall(function()
         monsterResumeGeneration = monsterResumeGeneration + 1
         stopMonsterWarp(true)
     end
+    -- Death clears states.MonsterWarp before CharacterRemoving used to sample it,
+    -- which dropped the resume latch and left the button able to say ON while WARP kept moving.
+    function _MN.noteMonsterResumeIntent()
+        if monsterResumeCancelled or _G.TAYJAY_STOPPED then return end
+        if not (states.MonsterWarp or monsterResumeLatched or monsterWarpWasOn) then return end
+        monsterResumeLatched = true
+        monsterResumeMode = monsterFilterMode or monsterResumeMode
+    end
 
     -- =========================================================
     -- SKILL HYBRID (from spy logs 2026-11-25) - remote fire, not GUI tap
@@ -4927,6 +4938,7 @@ trackConnection(orbitBtn.Activated:Connect(function()
         end
     end))
     trackConnection(LocalPlayer.CharacterAdded:Connect(function()
+        if states.MonsterWarp then _MN.noteMonsterResumeIntent() end
         if states.MonsterWarp then stopMonsterWarp(false) end
         -- Phase A5: clear movement caches that point at the previous character.
         monsterLastMoveAt = 0
@@ -4938,12 +4950,17 @@ trackConnection(orbitBtn.Activated:Connect(function()
         monsterAppliedWalkSpeed = nil
         monsterSavedWalkSpeed = nil
     end))
-    -- Resume Monster Warp after evolve/rebirth without taking movement from another warp.
+    -- Resume Monster Warp after evolve/rebirth. A user WARP press sets
+    -- monsterResumeCancelled via TAYJAY_MONSTER_STOP, so this does not steal that handoff.
     trackConnection(LocalPlayer.CharacterRemoving:Connect(function()
-        monsterResumeCancelled = false
-        monsterResumeLatched = states.MonsterWarp == true
-        monsterResumeMode = monsterResumeLatched and monsterFilterMode or nil
-        monsterResumeGeneration = monsterResumeGeneration + 1
+        if _G.TAYJAY_STOPPED or monsterResumeCancelled then
+            monsterResumeLatched = false
+            return
+        end
+        if states.MonsterWarp or monsterResumeLatched or monsterWarpWasOn then
+            _MN.noteMonsterResumeIntent()
+            monsterResumeGeneration = monsterResumeGeneration + 1
+        end
     end))
     trackConnection(LocalPlayer.CharacterAdded:Connect(function(char)
         if not monsterResumeLatched or monsterResumeCancelled then return end
@@ -4960,27 +4977,31 @@ trackConnection(orbitBtn.Activated:Connect(function()
                 if monsterResumeCancelled or _G.TAYJAY_STOPPED
                     or monsterResumeGeneration ~= myGeneration
                     or not monsterResumeLatched then return end
-                if states.MonsterWarp then
+                if humanoid.Health <= 0 then
+                    humanoid = char:FindFirstChildOfClass("Humanoid") or humanoid
+                elseif states.MonsterWarp and _tjMovementController and _tjMovementController:IsOwner("MONSTER")
+                    and monsterOwner == char then
                     monsterResumeLatched = false
                     return
-                end
-                local otherWarpActive = states.KillAura or states.DNWarp or states.AutoWarp
-                local movementOwner = _tjMovementController and _tjMovementController.Owner
-                local transitioning = _tjMovementController and _tjMovementController.Transition
-                if not otherWarpActive and not transitioning
-                    and (movementOwner == nil or movementOwner == "MONSTER") then
+                else
                     if monsterResumeMode and monsterFilterMode ~= monsterResumeMode then
                         pcall(setMonsterFilter, monsterResumeMode)
                     end
+                    if states.MonsterWarp then stopMonsterWarp(false) end
                     pcall(startMonsterWarp)
-                    if states.MonsterWarp then
+                    if states.MonsterWarp and _tjMovementController and _tjMovementController:IsOwner("MONSTER") then
                         monsterResumeLatched = false
                         return
                     end
                 end
                 if attempt < 8 then task.wait(1) end
             end
-            if monsterResumeGeneration == myGeneration then monsterResumeLatched = false end
+            if monsterResumeGeneration == myGeneration then
+                monsterResumeLatched = false
+                if not states.MonsterWarp then
+                    setMonsterPanelStatus("👾 MONSTER: OFF", "เกิดใหม่แล้วแต่ยังจับการเคลื่อนที่ไม่ได้ • กด MONSTER อีกครั้ง", 0, 1)
+                end
+            end
         end)
     end))
     trackConnection(RunService.Heartbeat:Connect(monsterGlueStep))
@@ -5001,7 +5022,24 @@ trackConnection(orbitBtn.Activated:Connect(function()
                 local character = LocalPlayer.Character
                 local myRoot = character and character:FindFirstChild("HumanoidRootPart")
                 local myHumanoid = character and character:FindFirstChildOfClass("Humanoid")
+                if states.MonsterWarp and _tjMovementController and not _tjMovementController:IsOwner("MONSTER")
+                    and now >= (_MN.monsterReacquireAt or 0) then
+                    _MN.monsterReacquireAt = now + 1
+                    local took = _tjMovementController:Acquire("MONSTER", function(previous)
+                        if previous == "PLAYER_WARP" or previous == "CONFLICT"
+                            or states.KillAura or states.DNWarp or states.AutoWarp then
+                            if type(_G.TAYJAY_WARP_STOP_NOW) ~= "function" then return false end
+                            return _G.TAYJAY_WARP_STOP_NOW(true) == true
+                        end
+                        return true
+                    end)
+                    if not took then
+                        stopMonsterWarp(false)
+                        setMonsterPanelStatus("👾 MONSTER: OFF", "WARP ยังคุมการเคลื่อนที่ • ปุ่ม MONSTER ถูกปิดเพื่อไม่ให้ค้าง ON", 0, 1)
+                    end
+                end
                 if not character or character ~= monsterOwner or not myRoot or not myHumanoid or myHumanoid.Health <= 0 then
+                    if states.MonsterWarp then _MN.noteMonsterResumeIntent() end
                     stopMonsterWarp(false)
                 else
                     followAccumulator = followAccumulator + dt
@@ -5573,7 +5611,7 @@ monsterMenuButton.Name = "TayJayMonsterMenuButton"
 monsterMenuButton.LayoutOrder = 8
 monsterMenuButton.Size = UDim2.new(1, -4, 0, 34)
 monsterMenuButton.BackgroundColor3 = GREEN.on
-monsterMenuButton.Text = "8. 👾 Monster : ON"
+monsterMenuButton.Text = "8. 👾 แผง Monster : แสดง"
 monsterMenuButton.TextColor3 = WHITE_TEXT
 monsterMenuButton.TextStrokeColor3 = TEXT_OUTLINE
 monsterMenuButton.TextStrokeTransparency = 0.35
@@ -5585,7 +5623,7 @@ monsterMenuTextSize.MinTextSize = 9
 Instance.new("UICorner", monsterMenuButton).CornerRadius = UDim.new(0, 11)
 local monsterMenuVisible = true
 local function refreshMonsterMenuButton()
-    monsterMenuButton.Text = "8. 👾 Monster : " .. (monsterMenuVisible and "ON" or "OFF")
+    monsterMenuButton.Text = "8. 👾 แผง Monster : " .. (monsterMenuVisible and "แสดง" or "ซ่อน")
     monsterMenuButton.BackgroundColor3 = monsterMenuVisible and GREEN.on or GREEN.off
 end
 trackConnection(monsterMenuButton.Activated:Connect(function()
