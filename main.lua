@@ -4036,6 +4036,27 @@ local okMonster, errMonster = pcall(function()
     function MonsterMove:Stop()
       self:SetState("OFF", "stop")
       monsterLastMoveAt = 0
+      -- Phase A4 Safe Stop: clear movement state and release the walk controller.
+      monsterVjoyDirSmoothed = Vector3.zero
+      monsterVjoyLastSent = Vector3.zero
+      monsterLastFaceAt = 0
+      local char = LocalPlayer and LocalPlayer.Character
+      local hum = char and char:FindFirstChildOfClass("Humanoid")
+      if hum and _tjMovementController then
+         pcall(function()
+            _tjMovementController:StopWalk(hum)
+         end)
+      end
+      if monsterSpeedCharacter and monsterSavedWalkSpeed ~= nil then
+         local sh = monsterSpeedCharacter:FindFirstChildOfClass("Humanoid")
+         if sh then
+            pcall(function() sh.WalkSpeed = monsterSavedWalkSpeed end)
+         end
+      end
+      monsterSavedWalkSpeed = nil
+      monsterSpeedCharacter = nil
+      monsterAppliedWalkSpeed = nil
+      monsterCachedHum = nil
     end
     -- วางตัวละครบนเป้าหมายแบบ soft-move (anti-kick)
     local function monsterGlueStep(dt)
@@ -4878,6 +4899,14 @@ trackConnection(orbitBtn.Activated:Connect(function()
     end))
     trackConnection(LocalPlayer.CharacterAdded:Connect(function()
         if states.MonsterWarp then stopMonsterWarp(false) end
+        -- Phase A5: clear movement caches for the newly spawned character.
+        monsterLastMoveAt = 0
+        monsterVjoyDirSmoothed = Vector3.zero
+        monsterVjoyLastSent = Vector3.zero
+        monsterCachedHum = nil
+        monsterSpeedCharacter = nil
+        monsterAppliedWalkSpeed = nil
+        monsterSavedWalkSpeed = nil
     end))
     -- Resume Monster Warp after evolve/rebirth without taking movement from another warp.
     trackConnection(LocalPlayer.CharacterRemoving:Connect(function()
