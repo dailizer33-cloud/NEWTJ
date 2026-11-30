@@ -66,9 +66,9 @@ structural check
 |---|---|
 | แก้เพดาน local 200 ของฟังก์ชันโมดูล MONSTER (ย้าย helper/ค่าคงที่ไปตาราง `_MN`, 196 → 132 local) | ✅ เสร็จ (commit `434a143`) |
 | Phase A1–A3 movement (WalkSpeed 70–80, velocity clamp, deceleration) | ✅ เสร็จ |
-| Phase A4 Safe Stop + A5 ล้าง cache เมื่อ CharacterAdded | ⏳ `patches/phase_a45_safe_stop.diff` ใช้ไม่ได้ (เลขบรรทัดผิด) — ทำ patch ใหม่ |
-| Phase 18.3/18.4 TargetService hardening (`Reset`, `Unlock` ตรวจเจ้าของ source, reset ตอนเริ่มและตอน STOP ALL) | ❌ เอกสารระบุว่ามี แต่ `main.lua` ยังไม่มี — `static-check.sh` ล้ม 1 ข้อ |
-| ทดสอบจริงใน Delta ตาม `docs/PHASE18_3.md` | ⬜ ทำหลังสองข้อข้างบน |
+| Phase A4 Safe Stop + A5 ล้าง cache เมื่อ CharacterAdded | ✅ เสร็จ (commit `ba6b836`, patch ใหม่ `patches/phase_a45_safe_stop.diff`) |
+| Phase 18.3/18.4 TargetService hardening (`Reset`, `Unlock` ตรวจเจ้าของ source, reset ตอนเริ่มและตอน STOP ALL) | ✅ คืนแล้ว (commit `ba6b836`, `patches/phase18_3_targetservice_restore.diff`) — `static-check.sh` ผ่านครบ 9/9 |
+| ทดสอบจริงใน Delta ตาม `docs/PHASE18_3.md` | ⏳ ถัดไป — รอผลทดสอบจากผู้ใช้ |
 | แยกโมดูล ESP / Movement / Combat (ดู `TODO.md`) | ⬜ ทำเมื่อทุกอย่างข้างบนนิ่งแล้ว |
 
 ### ลำดับที่ลงมือ
@@ -80,6 +80,12 @@ structural check
 
 ### กติการะหว่างพัฒนา
 
-- ฟังก์ชันโมดูล MONSTER ใช้ local 135/200 ตัว ห้ามเพิ่ม local ระดับบนสุดในฟังก์ชันนั้น ให้เก็บใน `_MN` แทน
+- ฟังก์ชันโมดูล MONSTER ใช้ local 135/200 ตัว (A4/A5 ไม่ได้เพิ่ม) ห้ามเพิ่ม local ระดับบนสุดในฟังก์ชันนั้น ให้เก็บใน `_MN` แทน
 - ทุกการแก้ต้องผ่าน `luau-compile` และ `static-check.sh` ก่อนขึ้น `main`
 - การแก้ไฟล์ใหญ่ใช้ `tools/main.lua.patch` (workflow "Apply main.lua patch") และสำรอง `main` ไว้ที่สาขา `backup/` ก่อนทุกครั้ง
+
+### บันทึกการลงมือ
+
+- 2026-11-30: ข้อ 1–2 ขึ้น `main` แล้วที่ commit `ba6b836` (สำรองไว้ที่ `backup/pre-a45-targetservice-20261130`)
+  - ตรวจแล้ว: `luau-compile` ผ่าน, `static-check.sh` ผ่าน 9/9, `luau-analyze` ไม่มี unknown global ใหม่
+  - TargetService คืนจากโค้ด Phase 18.3/18.4 เดิม (commit `0549705`) ที่หายไปตอน `main.lua` ถูกเขียนทับใน `feabb0c`
