@@ -1,0 +1,41 @@
+--- a/main.lua
++++ b/main.lua
+@@ -180900,6 +180900,28 @@
+     function MonsterMove:Stop()
+       self:SetState("OFF", "stop")
+       monsterLastMoveAt = 0
++      -- Phase A4 Safe Stop: full cleanup of walk state and controller
++      monsterVjoyDirSmoothed = Vector3.zero
++      monsterVjoyLastSent = Vector3.zero
++      monsterLastFaceAt = 0
++      local char = LocalPlayer and LocalPlayer.Character
++      local hum = char and char:FindFirstChildOfClass("Humanoid")
++      if hum and _tjMovementController then
++         pcall(function()
++            _tjMovementController:StopWalk(hum)
++         end)
++      end
++      if monsterSpeedCharacter and monsterSavedWalkSpeed ~= nil then
++         local sh = monsterSpeedCharacter:FindFirstChildOfClass("Humanoid")
++         if sh then
++            pcall(function() sh.WalkSpeed = monsterSavedWalkSpeed end)
++         end
++      end
++      monsterSavedWalkSpeed = nil
++      monsterSpeedCharacter = nil
++      monsterAppliedWalkSpeed = nil
++      monsterCachedHum = nil
+     end
+
+@@ -193400,6 +193422,14 @@
+     trackConnection(LocalPlayer.CharacterAdded:Connect(function()
+         if states.MonsterWarp then stopMonsterWarp(false) end
++        -- Phase A5: clear movement caches on new character
++        monsterLastMoveAt = 0
++        monsterVjoyDirSmoothed = Vector3.zero
++        monsterVjoyLastSent = Vector3.zero
++        monsterCachedHum = nil
++        monsterSpeedCharacter = nil
++        monsterAppliedWalkSpeed = nil
++        monsterSavedWalkSpeed = nil
+     end))
