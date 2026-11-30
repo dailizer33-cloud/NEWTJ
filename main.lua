@@ -978,7 +978,21 @@ function TargetService:Lock(player, source)
     self:EnsureCombatOwner()
     return true
 end
-function TargetService:Unlock(reason)
+function TargetService:Unlock(reason, expectedSource)
+    local currentSource = self.Source
+    local reasonText = tostring(reason or "")
+    if expectedSource and currentSource ~= expectedSource then
+        return false, "source_mismatch"
+    end
+    -- Phase 18.4: WARP activation may only release a Death Note-owned target.
+    if reasonText == "warp_mode" and currentSource ~= "deathnote" then
+        return false, "warp_mode requires deathnote source"
+    end
+    if reasonText == "warp_off" or reasonText == "movement_owner_switch" then
+        if currentSource ~= "warp" then
+            return false, "warp_off/movement_owner_switch requires warp source"
+        end
+    end
     local previous = self:Get()
     self.Player = nil
     self.Source = "none"
@@ -992,6 +1006,19 @@ function TargetService:Unlock(reason)
         self:StopCombatOwner(reason or "unlock")
     end
     notify("unlock", previous)
+    return true
+end
+-- Phase 18.3: hard reset used at startup and by STOP ALL (always stops the TargetCombat Owner).
+function TargetService:Reset(reason)
+    local previous = self:Get()
+    self.Player = nil
+    self.Source = "none"
+    self.Locked = false
+    self.Released = true
+    mirrorLegacy()
+    statesRef.DNWarp = false
+    self:StopCombatOwner(reason or "reset")
+    notify("reset", previous)
     return true
 end
 function TargetService:SetTransient(player, source)
@@ -1176,6 +1203,8 @@ end
 _tjTargetEnv.TAYJAY_TARGET = TargetService
 TJ.TargetService = TargetService
 Main.TargetService = TargetService
+-- Phase 18.3: drop any target left over from a previous executor session.
+TargetService:Reset("STARTUP_RESET")
 -- Resource declarations: descriptive only in Monitor Mode.
 ResourceManager:Register({ id = "Speed", writes = { "WalkSpeed" }, priority = 10 })
 ResourceManager:Register({ id = "Fly", writes = { "Position", "HumanoidFlags", "AnimateState" }, priority = 30 })
@@ -4036,6 +4065,27 @@ local okMonster, errMonster = pcall(function()
     function MonsterMove:Stop()
       self:SetState("OFF", "stop")
       monsterLastMoveAt = 0
+      -- Phase A4 Safe Stop: clear walk/face state and restore WalkSpeed (no new top-level MONSTER locals).
+      monsterLastFaceAt = 0
+      monsterVjoyDirSmoothed = Vector3.zero
+      monsterVjoyLastSent = Vector3.zero
+      if _tjMovementController and (_tjMovementController.Owner == nil or _tjMovementController.Owner == "MONSTER") then
+         local char = LocalPlayer and LocalPlayer.Character
+         local hum = char and char:FindFirstChildOfClass("Humanoid")
+         if hum then
+            pcall(function() _tjMovementController:StopWalk(hum) end)
+         end
+      end
+      if monsterSpeedCharacter and monsterSavedWalkSpeed ~= nil then
+         local sh = monsterSpeedCharacter:FindFirstChildOfClass("Humanoid")
+         if sh then
+            pcall(function() sh.WalkSpeed = monsterSavedWalkSpeed end)
+         end
+      end
+      monsterSavedWalkSpeed = nil
+      monsterSpeedCharacter = nil
+      monsterAppliedWalkSpeed = nil
+      monsterCachedHum = nil
     end
     -- วางตัวละครบนเป้าหมายแบบ soft-move (anti-kick)
     local function monsterGlueStep(dt)
@@ -4878,6 +4928,15 @@ trackConnection(orbitBtn.Activated:Connect(function()
     end))
     trackConnection(LocalPlayer.CharacterAdded:Connect(function()
         if states.MonsterWarp then stopMonsterWarp(false) end
+        -- Phase A5: clear movement caches that point at the previous character.
+        monsterLastMoveAt = 0
+        monsterLastFaceAt = 0
+        monsterVjoyDirSmoothed = Vector3.zero
+        monsterVjoyLastSent = Vector3.zero
+        monsterCachedHum = nil
+        monsterSpeedCharacter = nil
+        monsterAppliedWalkSpeed = nil
+        monsterSavedWalkSpeed = nil
     end))
     -- Resume Monster Warp after evolve/rebirth without taking movement from another warp.
     trackConnection(LocalPlayer.CharacterRemoving:Connect(function()
@@ -7230,6 +7289,12 @@ _G.TAYJAY_STOP_ALL = function()
     end)
     pcall(function()
         if type(_G.TAYJAY_WARP_STOP_NOW) == "function" then _G.TAYJAY_WARP_STOP_NOW(true) end
+    end)
+    -- Phase 18.3: clear TargetService before global Owner shutdown.
+    pcall(function()
+        if TargetService and TargetService.Reset then
+            TargetService:Reset("STOP_ALL")
+        end
     end)
     -- Stop every registered Owner only after movement cleanup has completed.
     pcall(function()
