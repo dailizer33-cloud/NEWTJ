@@ -1,40 +1,41 @@
 # Movement Phase A Progress Log
 **Repository:** dailizer33-cloud/NEWTJ  
 **Date Started:** 2026-11-30  
-**Status:** A1–A3 Complete
+**Status:** A1–A3 Complete • A4+A5 Patch Ready
 
 ---
 
-## Phase A Scope (ความปลอดภัยและเสถียรภาพ)
+## Phase A Scope
 
-- [x] **A1.** ปรับค่าคงที่หลัก (Constants Tuning)
-  - `MONSTER_WALK_SPEED` → 70–80 (สุ่ม)
-  - `MONSTER_FAR_HOP` = 46
-  - `MONSTER_WARP_MAX_HOP` = 34
-  - `MONSTER_MOVE_COOLDOWN` = 0.028
-- [x] **A2.** เพิ่ม Velocity Clamp (`clampMonsterVelocity`)
-- [x] **A3.** เพิ่มระบบ Deceleration (เมื่อระยะ < 12 studs)
-- [ ] **A4.** ปรับปรุง Safe Stop
-- [ ] **A5.** ปรับปรุง CharacterAdded Handling
+- [x] **A1.** ปรับค่าคงที่หลัก (WalkSpeed 70–80, FAR_HOP 46, MAX_HOP 34)
+- [x] **A2.** Velocity Clamp
+- [x] **A3.** Deceleration
+- [ ] **A4.** Safe Stop (full cleanup) — patch พร้อม
+- [ ] **A5.** CharacterAdded Handling — patch พร้อม
 
 ---
 
-## บันทึกการทำงาน
+## Patch Files
 
-### 2026-11-30
-- [x] วิเคราะห์โค้ด movement ปัจจุบันจาก main.lua เสร็จสิ้น
-- [x] จัดลำดับงานใหม่ตามความสำคัญ
-- [x] ผู้ใช้กำหนด WalkSpeed 70-80 และยืนยัน apply
-- [x] สร้าง `patches/phase_a_movement.diff`
-- [x] ผู้ใช้ restore main.lua จาก commit ดี + apply patch สำเร็จ
-- [x] ตรวจสอบ markers ใน main.lua แล้วพบครบ (MIN/MAX, clamp, Deceleration, FAR_HOP 46)
+| Patch | สถานะ |
+|-------|--------|
+| `patches/phase_a_movement.diff` | A1–A3 (ใช้แล้ว) |
+| `patches/phase_a45_safe_stop.diff` | A4 + A5 (รอ apply) |
 
 ---
 
-## ขั้นตอนถัดไป
+## วิธี apply A4+A5
 
-พร้อมเริ่ม **A4 + A5** (Safe Stop และ CharacterAdded Handling)
+```bash
+git pull
+git apply patches/phase_a45_safe_stop.diff
+git add main.lua
+git commit -m "Apply Phase A4+A5: Safe Stop + CharacterAdded cache clear"
+git push
+```
+
+**หมายเหตุ:** line numbers ใน .diff เป็นค่าโปรด หาก apply ไม่ติด ให้แก้แต่งโค้ดด้วยมือ (ค้นหา `function MonsterMove:Stop` และ `CharacterAdded` ที่เรียก stopMonsterWarp)
 
 ---
 
-*Updated: 2026-11-30 16:36*
+*Updated: 2026-11-30 16:38*
