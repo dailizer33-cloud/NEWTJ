@@ -1,19 +1,19 @@
 --- a/main.lua
 +++ b/main.lua
-@@ -180900,6 +180900,28 @@
+@@ -4036,6 +4065,27 @@
      function MonsterMove:Stop()
        self:SetState("OFF", "stop")
        monsterLastMoveAt = 0
-+      -- Phase A4 Safe Stop: full cleanup of walk state and controller
++      -- Phase A4 Safe Stop: clear walk/face state and restore WalkSpeed (no new top-level MONSTER locals).
++      monsterLastFaceAt = 0
 +      monsterVjoyDirSmoothed = Vector3.zero
 +      monsterVjoyLastSent = Vector3.zero
-+      monsterLastFaceAt = 0
-+      local char = LocalPlayer and LocalPlayer.Character
-+      local hum = char and char:FindFirstChildOfClass("Humanoid")
-+      if hum and _tjMovementController then
-+         pcall(function()
-+            _tjMovementController:StopWalk(hum)
-+         end)
++      if _tjMovementController and (_tjMovementController.Owner == nil or _tjMovementController.Owner == "MONSTER") then
++         local char = LocalPlayer and LocalPlayer.Character
++         local hum = char and char:FindFirstChildOfClass("Humanoid")
++         if hum then
++            pcall(function() _tjMovementController:StopWalk(hum) end)
++         end
 +      end
 +      if monsterSpeedCharacter and monsterSavedWalkSpeed ~= nil then
 +         local sh = monsterSpeedCharacter:FindFirstChildOfClass("Humanoid")
@@ -26,12 +26,15 @@
 +      monsterAppliedWalkSpeed = nil
 +      monsterCachedHum = nil
      end
-
-@@ -193400,6 +193422,14 @@
+     -- วางตัวละครบนเป้าหมายแบบ soft-move (anti-kick)
+     local function monsterGlueStep(dt)
+@@ -4878,6 +4928,15 @@
+     end))
      trackConnection(LocalPlayer.CharacterAdded:Connect(function()
          if states.MonsterWarp then stopMonsterWarp(false) end
-+        -- Phase A5: clear movement caches on new character
++        -- Phase A5: clear movement caches that point at the previous character.
 +        monsterLastMoveAt = 0
++        monsterLastFaceAt = 0
 +        monsterVjoyDirSmoothed = Vector3.zero
 +        monsterVjoyLastSent = Vector3.zero
 +        monsterCachedHum = nil
@@ -39,3 +42,5 @@
 +        monsterAppliedWalkSpeed = nil
 +        monsterSavedWalkSpeed = nil
      end))
+     -- Resume Monster Warp after evolve/rebirth without taking movement from another warp.
+     trackConnection(LocalPlayer.CharacterRemoving:Connect(function()
