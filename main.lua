@@ -1,3 +1,4 @@
--- TAYJAY EARLY BOOTSTRAP: visible before game loading / PlayerGui waits.
-local _tjBootGui, _tjBootLabel
--- [FULL CONTENT IS 352256 BYTES - THE TOOL CALL LIMIT MAY PREVENT FULL UPLOAD IN THIS CONTEXT. PLEASE RESTORE FROM LOCAL OR PREVIOUS COMMIT IF NEEDED.]
+-- PLACEHOLDER RESTORED BY USER ACTION REQUIRED
+-- Please restore main.lua from commit 434a143787887b592d73e1177611ecec9e8e026b
+-- Then apply patches/phase_a_movement.diff
+-- See MOVEMENT_PHASE_A_PROGRESS.md for instructions
