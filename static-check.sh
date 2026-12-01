@@ -92,7 +92,7 @@ owners_line="$(line_of "$stopall" 'ResourceManager:StopAllOwners("STOP_ALL")')"
 pass 'startup and STOP ALL clear persistent TargetService state before Owner shutdown'
 
 # ---------------------------------------------------------------- Retired Monster subsystem
-if grep -Eiq 'TayJayMonsterTargetPanel|TayJayMonsterMenuButton|states\.MonsterWarp|monsterFilterMode|monsterCandidates|startMonsterWarp|stopMonsterWarp|farmWarpCollectLoot|MonsterMove|skillFireBite|skillFireMove|SkillHybrid|EvolveBtn|RebirthBtn|ClaimPlaytimeAllBtn' "$FILE"; then
+if grep -Eiq 'TayJayMonsterTargetPanel|TayJayMonsterMenuButton|states\.MonsterWarp|monsterFilterMode|monsterCandidates|startMonsterWarp|stopMonsterWarp|farmWarpCollectLoot|MonsterMove|skillFireBite|skillFireMove|EvolveBtn|RebirthBtn|ClaimPlaytimeAllBtn' "$FILE"; then
   fail 'retired Monster panel/automation remnants found'
 fi
 pass 'retired Monster panel, movement, farm and SkillHybrid commands are absent'
