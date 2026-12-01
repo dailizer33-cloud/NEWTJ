@@ -848,6 +848,18 @@ if _tjMovementController.LastWalkOwner == "MONSTER" then
     _tjMovementController.LastWalkOwner = nil
     _tjMovementController.LastWalkDir = nil
 end
+-- Player WARP-only movement adapter; Monster is no longer an allowed owner.
+function _tjMovementController:Walk(owner, hum, direction)
+    if not hum or not hum.Parent then return false end
+    if owner ~= "PLAYER_WARP" or not self:IsOwner("PLAYER_WARP") then return false end
+    local dir = direction or Vector3.zero
+    if dir.Magnitude > 1 then dir = dir.Unit end
+    local ok = pcall(function() hum:Move(dir, false) end)
+    self.LastWalkOwner = owner
+    self.LastWalkDir = dir
+    self.LastWalkAt = os.clock()
+    return ok
+end
 end -- [/TAYJAY MOVEMENT CONTROLLER LOCAL-LIMIT SCOPE]
 -- =========================================================
 -- TAYJAY TARGET SERVICE V2
