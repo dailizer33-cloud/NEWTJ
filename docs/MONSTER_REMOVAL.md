@@ -9,7 +9,7 @@
 - Monster/NPC target panel, filter buttons, Orbit, Auto-Dodge and status/HP display
 - Workspace model scanning, name/tag/attribute classification, target priority and boss selection
 - Monster Warp, follow, soft movement, virtual joystick, platform, collision changes, invisibility and respawn-resume worker
-- Monster-only Bite/Move remote firing and the associated repeating skill loop
+- Monster-window Bite/Move remote firing and the associated repeating skill loop; standalone Rapid Bite remains independent with its own guarded Bite remote
 - Monster Warp-Collect, per-orb Collect calls, pending-ID tracking, CollectReject/Gain/Shout listeners
 - Panel-owned Claim Playtime, Evolve/Hatch and Rebirth buttons and their local handlers
 - Monster menu visibility toggle and quick-visibility root
