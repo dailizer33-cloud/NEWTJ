@@ -91,6 +91,12 @@ owners_line="$(line_of "$stopall" 'ResourceManager:StopAllOwners("STOP_ALL")')"
   || fail 'STOP ALL must reset TargetService before global Owner shutdown'
 pass 'startup and STOP ALL clear persistent TargetService state before Owner shutdown'
 
+# ---------------------------------------------------------------- Retired Monster subsystem
+if grep -Eiq 'TayJayMonsterTargetPanel|TayJayMonsterMenuButton|states\.MonsterWarp|monsterFilterMode|monsterCandidates|startMonsterWarp|stopMonsterWarp|farmWarpCollectLoot|AntRemotes|MonsterMove|EvolveBtn|RebirthBtn|ClaimPlaytimeAllBtn' "$FILE"; then
+  fail 'retired Monster panel/automation remnants found'
+fi
+pass 'retired Monster panel, movement, farm and AntRemotes commands are absent'
+
 # ---------------------------------------------------------------- optional
 if command -v luau-analyze >/dev/null 2>&1; then
   echo 'INFO: running luau-analyze (executor globals may show as unknown-global warnings)'

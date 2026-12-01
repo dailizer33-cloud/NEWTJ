@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-12-01:** The Monster/NPC panel and its automation were retired. This file is historical only. Do not apply the old Monster movement patches listed in the original log; those patch files have been removed.
+
 # Movement Phase A Progress Log
 
 **Repository:** dailizer33-cloud/NEWTJ  
@@ -41,7 +43,7 @@ Delta: ข้อ 1–4 ผ่าน. ข้อ 5 ไม่ผ่าน — WARP 
 
 ---
 
-## วิธี apply A4 + A5
+## Historical apply notes (retired; do not apply)
 
 ```bash
 git pull
@@ -71,4 +73,4 @@ git push
 
 ---
 
-*ขั้นต่อไป: ทดสอบ STOP, respawn และ resume MONSTER ใน Delta*
+*บันทึกนี้เป็นประวัติการพัฒนา Monster subsystem ที่ถูกถอนออกแล้ว ไม่ใช่แผนงานปัจจุบัน*
