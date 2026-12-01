@@ -13,7 +13,7 @@
 - Monster Warp-Collect, per-orb Collect calls, pending-ID tracking, CollectReject/Gain/Shout listeners
 - Panel-owned Claim Playtime, Evolve/Hatch and Rebirth buttons and their local handlers
 - Monster menu visibility toggle and quick-visibility root
-- Monster movement ownership and resource registration; unused shared Walk/StopWalk adapter
+- Monster movement ownership and resource registration; the shared Walk adapter is retained for Player WARP only, while the unused StopWalk adapter is removed
 
 ## Legacy cleanup retained intentionally
 
