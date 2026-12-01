@@ -26,8 +26,8 @@ jobs:
           lines=$(wc -l < main.lua)
           sha1=$(sha1sum main.lua | awk '{print $1}')
           echo "main.lua bytes=$bytes lines=$lines sha1=$sha1"
-          test "$bytes" -ge 300000
-          test "$lines" -ge 6000
+          test "$bytes" -ge 200000
+          test "$lines" -ge 5000
           ! grep -qF 'main.lua recovery pending' main.lua
 
       - name: Phase 2 - structural validation

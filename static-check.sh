@@ -91,6 +91,18 @@ owners_line="$(line_of "$stopall" 'ResourceManager:StopAllOwners("STOP_ALL")')"
   || fail 'STOP ALL must reset TargetService before global Owner shutdown'
 pass 'startup and STOP ALL clear persistent TargetService state before Owner shutdown'
 
+# ---------------------------------------------------------------- Retired Monster subsystem
+if grep -Eiq 'TayJayMonsterTargetPanel|TayJayMonsterMenuButton|states\.MonsterWarp|monsterFilterMode|monsterCandidates|startMonsterWarp|stopMonsterWarp|farmWarpCollectLoot|MonsterMove|skillFireBite|skillFireMove|EvolveBtn|RebirthBtn|ClaimPlaytimeAllBtn' "$FILE"; then
+  fail 'retired Monster panel/automation remnants found'
+fi
+pass 'retired Monster panel, movement, farm and SkillHybrid commands are absent'
+
+rapid_bite="$(sed -n '/-- RAPID BITE: standalone attack button/,/local function scanStun/p' "$FILE")"
+has "$rapid_bite" 'FindFirstChild("AntRemotes")' || fail 'standalone Rapid Bite remote resolver missing'
+has "$rapid_bite" 'rapidBiteRemote:FireServer(nil)' || fail 'standalone Rapid Bite action missing'
+has "$rapid_bite" 'RAPID_BITE_REMOTE_COOLDOWN = 0.62' || fail 'standalone Rapid Bite cooldown guard missing'
+pass 'standalone Rapid Bite has its own guarded remote path'
+
 # ---------------------------------------------------------------- optional
 if command -v luau-analyze >/dev/null 2>&1; then
   echo 'INFO: running luau-analyze (executor globals may show as unknown-global warnings)'
