@@ -3110,25 +3110,34 @@ local okRB, errRB = pcall(function()
             end
         end))
     end
+    local rapidBiteRemote = nil
+    local rapidBiteLastAt = 0
+    local RAPID_BITE_REMOTE_COOLDOWN = 0.62
     local function biteOnce()
-        local SH = rawget(_G, "TAYJAY_SKILL_HYBRID")
-        if type(getgenv) == "function" then
-            pcall(function()
-                local g = getgenv()
-                if type(g) == "table" and type(g.TAYJAY_SKILL_HYBRID) == "table" then
-                    SH = g.TAYJAY_SKILL_HYBRID
-                end
-            end)
-        end
-        if type(SH) == "table" and type(SH.FireBite) == "function" then
-            if SH.FireBite(nil) then
-                lastMethod = "remote"
-                return true
-            end
-            lastMethod = "CD/FAIL"
+        local now = os.clock()
+        if now - rapidBiteLastAt < RAPID_BITE_REMOTE_COOLDOWN then
+            lastMethod = "CD"
             return false
         end
-        lastMethod = "NO SKILL"
+        if not rapidBiteRemote or not rapidBiteRemote.Parent then
+            rapidBiteRemote = nil
+            local folder = ReplicatedStorage:FindFirstChild("AntRemotes")
+            local candidate = folder and folder:FindFirstChild("Bite")
+            if candidate and candidate:IsA("RemoteEvent") then
+                rapidBiteRemote = candidate
+            end
+        end
+        if not rapidBiteRemote then
+            lastMethod = "NO REMOTE"
+            return false
+        end
+        local ok = pcall(function() rapidBiteRemote:FireServer(nil) end)
+        if ok then
+            rapidBiteLastAt = now
+            lastMethod = "remote"
+            return true
+        end
+        lastMethod = "FAIL"
         return false
     end
     local function scanStun()
