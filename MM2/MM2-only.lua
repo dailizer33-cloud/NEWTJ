@@ -306,7 +306,7 @@ local function applyTeamVisual(player, character)
     character = character or player.Character
     if not character or player.Character ~= character then return end
 
-    local state, color = getTeamState(player)
+    local _, color = getTeamState(player)
 
     -- Keep Highlight, and add per-part adornments like the proven Library ESP.
     local highlight = character:FindFirstChild(HIGHLIGHT_NAME)
@@ -364,7 +364,7 @@ local function applyTeamVisual(player, character)
             StudsOffset = Vector3.new(0, 2.6, 0)
         }, anchor)
         make("TextLabel", {
-            Name = "TeamText",
+            Name = "PlayerNameText",
             Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
             TextStrokeTransparency = 0.25,
@@ -374,10 +374,12 @@ local function applyTeamVisual(player, character)
         }, billboard)
     end
     billboard.Adornee = anchor
-    local label = billboard:FindFirstChild("TeamText")
+    local label = billboard:FindFirstChild("PlayerNameText")
+        or billboard:FindFirstChild("TeamText")
     if label then
-        label.Text = state
-        label.TextColor3 = color
+        label.Name = "PlayerNameText"
+        label.Text = player.DisplayName or player.Name
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
     end
 end
 
