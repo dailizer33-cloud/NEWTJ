@@ -14,6 +14,7 @@ end
 
 local GUI_NAME = "NEWTJ_MM2_Standalone"
 local HIGHLIGHT_NAME = "NEWTJ_MM2_Highlight"
+local PART_ESP_NAME = "NEWTJ_MM2_PartESP"
 local BILLBOARD_NAME = "NEWTJ_MM2_TeamTag"
 local running = true
 local espEnabled = false
@@ -292,15 +293,11 @@ end
 
 local function removeVisuals(character)
     if not character then return end
-    for _, child in ipairs(character:GetChildren()) do
-        if child.Name == HIGHLIGHT_NAME then
-            child:Destroy()
+    for _, item in ipairs(character:GetDescendants()) do
+        if item.Name == HIGHLIGHT_NAME or item.Name == PART_ESP_NAME
+            or item.Name == BILLBOARD_NAME then
+            item:Destroy()
         end
-    end
-    local head = character:FindFirstChild("Head")
-    if head then
-        local tag = head:FindFirstChild(BILLBOARD_NAME)
-        if tag then tag:Destroy() end
     end
 end
 
@@ -310,6 +307,8 @@ local function applyTeamVisual(player, character)
     if not character or player.Character ~= character then return end
 
     local state, color = getTeamState(player)
+
+    -- Keep Highlight, and add per-part adornments like the proven Library ESP.
     local highlight = character:FindFirstChild(HIGHLIGHT_NAME)
     if not highlight then
         highlight = make("Highlight", {
@@ -322,34 +321,59 @@ local function applyTeamVisual(player, character)
     highlight.Enabled = true
     highlight.FillColor = color
     highlight.OutlineColor = color
-    highlight.FillTransparency = 0.72
-    highlight.OutlineTransparency = 0.08
+    highlight.FillTransparency = 0.82
+    highlight.OutlineTransparency = 0.05
 
-    local head = character:FindFirstChild("Head")
-    if not head then return end
+    local anchor = character:FindFirstChild("Head")
+        or character:FindFirstChild("HumanoidRootPart")
+        or character:FindFirstChild("UpperTorso")
+        or character:FindFirstChild("Torso")
+    if not anchor then
+        anchor = character:FindFirstChildWhichIsA("BasePart", true)
+    end
 
-    local billboard = head:FindFirstChild(BILLBOARD_NAME)
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            local adornment = part:FindFirstChild(PART_ESP_NAME)
+            if not adornment then
+                adornment = make("BoxHandleAdornment", {
+                    Name = PART_ESP_NAME,
+                    Adornee = part,
+                    AlwaysOnTop = true,
+                    ZIndex = 10,
+                    Size = part.Size,
+                    Transparency = 0.68
+                }, part)
+            end
+            adornment.Adornee = part
+            adornment.Size = part.Size
+            adornment.Color3 = color
+        end
+    end
+
+    if not anchor then return end
+    local billboard = anchor:FindFirstChild(BILLBOARD_NAME)
     if not billboard then
         billboard = make("BillboardGui", {
             Name = BILLBOARD_NAME,
-            Adornee = head,
+            Adornee = anchor,
             AlwaysOnTop = true,
             LightInfluence = 0,
             MaxDistance = 450,
             Size = UDim2.fromOffset(180, 26),
-            StudsOffset = Vector3.new(0, 3.2, 0)
-        }, head)
+            StudsOffset = Vector3.new(0, 2.6, 0)
+        }, anchor)
         make("TextLabel", {
             Name = "TeamText",
             Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
-            TextStrokeTransparency = 0.35,
+            TextStrokeTransparency = 0.25,
             TextStrokeColor3 = Color3.new(0, 0, 0),
             TextSize = 13,
             Font = Enum.Font.GothamBold
         }, billboard)
     end
-    billboard.Adornee = head
+    billboard.Adornee = anchor
     local label = billboard:FindFirstChild("TeamText")
     if label then
         label.Text = state
@@ -430,8 +454,8 @@ local function watchCharacter(player, character)
         end
     end)
 
-    trackCharacter(player, character.ChildAdded, function(child)
-        if child.Name == "Head" and child:IsA("BasePart") then
+    trackCharacter(player, character.DescendantAdded, function(child)
+        if child:IsA("BasePart") or child.Name == "Humanoid" then
             task.defer(function()
                 if running and espEnabled and player.Character == character
                     and characterTokens[player] == token then
