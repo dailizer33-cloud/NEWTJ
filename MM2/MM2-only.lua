@@ -20,6 +20,7 @@ local espEnabled = false
 local listVisible = false
 local connections = {}
 local playerBindings = {}
+local characterBindings = {}
 local characterTokens = {}
 
 local TEAM_COLORS = {
@@ -356,13 +357,21 @@ local function applyTeamVisual(player, character)
     end
 end
 
-local function disconnectPlayer(player)
-    local bindings = playerBindings[player]
-    if bindings then
-        for _, connection in ipairs(bindings) do
-            pcall(function() connection:Disconnect() end)
-        end
+local function disconnectConnections(bindings)
+    if not bindings then return end
+    for _, connection in ipairs(bindings) do
+        pcall(function() connection:Disconnect() end)
     end
+end
+
+local function disconnectCharacter(player)
+    disconnectConnections(characterBindings[player])
+    characterBindings[player] = nil
+end
+
+local function disconnectPlayer(player)
+    disconnectConnections(playerBindings[player])
+    disconnectCharacter(player)
     playerBindings[player] = nil
     characterTokens[player] = nil
 end
@@ -374,8 +383,16 @@ local function trackPlayer(player, signal, callback)
     return connection
 end
 
+local function trackCharacter(player, signal, callback)
+    local connection = signal:Connect(callback)
+    characterBindings[player] = characterBindings[player] or {}
+    table.insert(characterBindings[player], connection)
+    return connection
+end
+
 local function watchCharacter(player, character)
     if not character then return end
+    disconnectCharacter(player)
     characterTokens[player] = (characterTokens[player] or 0) + 1
     local token = characterTokens[player]
     removeVisuals(character)
@@ -394,7 +411,7 @@ local function watchCharacter(player, character)
         applyTeamVisual(player, character)
 
         if humanoid then
-            trackPlayer(player, humanoid.Died, function()
+            trackCharacter(player, humanoid.Died, function()
                 removeVisuals(character)
             end)
         end
@@ -413,7 +430,7 @@ local function watchCharacter(player, character)
         end
     end)
 
-    trackPlayer(player, character.ChildAdded, function(child)
+    trackCharacter(player, character.ChildAdded, function(child)
         if child.Name == "Head" and child:IsA("BasePart") then
             task.defer(function()
                 if running and espEnabled and player.Character == character
@@ -434,6 +451,7 @@ local function bindPlayer(player)
     end)
     trackPlayer(player, player.CharacterRemoving, function(character)
         removeVisuals(character)
+        disconnectCharacter(player)
     end)
     trackPlayer(player, player:GetPropertyChangedSignal("Team"), function()
         if espEnabled and player.Character then
@@ -546,6 +564,9 @@ connect(closeButton.Activated, function()
     setESP(false)
     for _, connection in ipairs(connections) do
         pcall(function() connection:Disconnect() end)
+    end
+    for player in pairs(playerBindings) do
+        disconnectPlayer(player)
     end
     gui:Destroy()
 end)
