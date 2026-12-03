@@ -19,6 +19,8 @@ local running = true
 local espEnabled = false
 local listVisible = false
 local connections = {}
+local playerBindings = {}
+local characterTokens = {}
 
 local TEAM_COLORS = {
     Ally = Color3.fromRGB(70, 170, 255),
@@ -301,10 +303,10 @@ local function removeVisuals(character)
     end
 end
 
-local function applyTeamVisual(player)
-    if player == LocalPlayer then return end
-    local character = player.Character
-    if not character then return end
+local function applyTeamVisual(player, character)
+    if not espEnabled or player == LocalPlayer then return end
+    character = character or player.Character
+    if not character or player.Character ~= character then return end
 
     local state, color = getTeamState(player)
     local highlight = character:FindFirstChild(HIGHLIGHT_NAME)
@@ -315,6 +317,7 @@ local function applyTeamVisual(player)
             DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
         }, character)
     end
+    highlight.Adornee = character
     highlight.Enabled = true
     highlight.FillColor = color
     highlight.OutlineColor = color
@@ -322,33 +325,124 @@ local function applyTeamVisual(player)
     highlight.OutlineTransparency = 0.08
 
     local head = character:FindFirstChild("Head")
-    if head then
-        local billboard = head:FindFirstChild(BILLBOARD_NAME)
-        if not billboard then
-            billboard = make("BillboardGui", {
-                Name = BILLBOARD_NAME,
-                Adornee = head,
-                AlwaysOnTop = true,
-                LightInfluence = 0,
-                MaxDistance = 450,
-                Size = UDim2.fromOffset(180, 26),
-                StudsOffset = Vector3.new(0, 3.2, 0)
-            }, head)
-            make("TextLabel", {
-                Name = "TeamText",
-                Size = UDim2.fromScale(1, 1),
-                BackgroundTransparency = 1,
-                TextStrokeTransparency = 0.35,
-                TextStrokeColor3 = Color3.new(0, 0, 0),
-                TextSize = 13,
-                Font = Enum.Font.GothamBold
-            }, billboard)
+    if not head then return end
+
+    local billboard = head:FindFirstChild(BILLBOARD_NAME)
+    if not billboard then
+        billboard = make("BillboardGui", {
+            Name = BILLBOARD_NAME,
+            Adornee = head,
+            AlwaysOnTop = true,
+            LightInfluence = 0,
+            MaxDistance = 450,
+            Size = UDim2.fromOffset(180, 26),
+            StudsOffset = Vector3.new(0, 3.2, 0)
+        }, head)
+        make("TextLabel", {
+            Name = "TeamText",
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            TextStrokeTransparency = 0.35,
+            TextStrokeColor3 = Color3.new(0, 0, 0),
+            TextSize = 13,
+            Font = Enum.Font.GothamBold
+        }, billboard)
+    end
+    billboard.Adornee = head
+    local label = billboard:FindFirstChild("TeamText")
+    if label then
+        label.Text = state
+        label.TextColor3 = color
+    end
+end
+
+local function disconnectPlayer(player)
+    local bindings = playerBindings[player]
+    if bindings then
+        for _, connection in ipairs(bindings) do
+            pcall(function() connection:Disconnect() end)
         end
-        local label = billboard:FindFirstChild("TeamText")
-        if label then
-            label.Text = state
-            label.TextColor3 = color
+    end
+    playerBindings[player] = nil
+    characterTokens[player] = nil
+end
+
+local function trackPlayer(player, signal, callback)
+    local connection = signal:Connect(callback)
+    playerBindings[player] = playerBindings[player] or {}
+    table.insert(playerBindings[player], connection)
+    return connection
+end
+
+local function watchCharacter(player, character)
+    if not character then return end
+    characterTokens[player] = (characterTokens[player] or 0) + 1
+    local token = characterTokens[player]
+    removeVisuals(character)
+
+    task.spawn(function()
+        -- Highlight can be attached as soon as the Character exists.
+        local deadline = os.clock() + 8
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        while not humanoid and os.clock() < deadline and player.Character == character do
+            task.wait(0.15)
+            humanoid = character:FindFirstChildOfClass("Humanoid")
         end
+        if not running or not espEnabled or player.Character ~= character
+            or characterTokens[player] ~= token then return end
+
+        applyTeamVisual(player, character)
+
+        if humanoid then
+            trackPlayer(player, humanoid.Died, function()
+                removeVisuals(character)
+            end)
+        end
+
+        -- Head may stream/replicate after the rest of the character.
+        local head = character:FindFirstChild("Head")
+        local headDeadline = os.clock() + 8
+        while not head and os.clock() < headDeadline
+            and player.Character == character and characterTokens[player] == token do
+            task.wait(0.15)
+            head = character:FindFirstChild("Head")
+        end
+        if head and running and espEnabled and player.Character == character
+            and characterTokens[player] == token then
+            applyTeamVisual(player, character)
+        end
+    end)
+
+    trackPlayer(player, character.ChildAdded, function(child)
+        if child.Name == "Head" and child:IsA("BasePart") then
+            task.defer(function()
+                if running and espEnabled and player.Character == character
+                    and characterTokens[player] == token then
+                    applyTeamVisual(player, character)
+                end
+            end)
+        end
+    end)
+end
+
+local function bindPlayer(player)
+    if player == LocalPlayer or playerBindings[player] then return end
+    playerBindings[player] = {}
+
+    trackPlayer(player, player.CharacterAdded, function(character)
+        watchCharacter(player, character)
+    end)
+    trackPlayer(player, player.CharacterRemoving, function(character)
+        removeVisuals(character)
+    end)
+    trackPlayer(player, player:GetPropertyChangedSignal("Team"), function()
+        if espEnabled and player.Character then
+            applyTeamVisual(player, player.Character)
+        end
+    end)
+
+    if player.Character then
+        watchCharacter(player, player.Character)
     end
 end
 
@@ -422,9 +516,12 @@ local function setESP(enabled)
 
     if enabled then
         for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer then applyTeamVisual(player) end
+            if player ~= LocalPlayer then
+                bindPlayer(player)
+                if player.Character then watchCharacter(player, player.Character) end
+            end
         end
-        status.Text = "Team ESP active • 1s refresh"
+        status.Text = "Team ESP active • Player Service events"
     else
         clearAllVisuals()
         status.Text = "Team ESP disabled"
@@ -453,7 +550,13 @@ connect(closeButton.Activated, function()
     gui:Destroy()
 end)
 
-connect(Players.PlayerAdded, function()
+-- Player Service lifecycle: bind current players, then future joins and respawns.
+for _, player in ipairs(Players:GetPlayers()) do
+    bindPlayer(player)
+end
+
+connect(Players.PlayerAdded, function(player)
+    bindPlayer(player)
     task.defer(function()
         if running and listVisible then updateList() end
     end)
@@ -461,18 +564,23 @@ end)
 
 connect(Players.PlayerRemoving, function(player)
     removeVisuals(player.Character)
+    disconnectPlayer(player)
     task.defer(function()
         if running and listVisible then updateList() end
     end)
 end)
 
+-- Reconcile occasionally for characters/parts that stream in late; primary updates are event-driven.
 task.spawn(function()
     while running and gui.Parent do
-        task.wait(1)
+        task.wait(4)
         if espEnabled then
             for _, player in ipairs(Players:GetPlayers()) do
                 if player ~= LocalPlayer then
-                    applyTeamVisual(player)
+                    bindPlayer(player)
+                    if player.Character then
+                        applyTeamVisual(player, player.Character)
+                    end
                 end
             end
         end
