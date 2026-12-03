@@ -379,7 +379,7 @@ local function applyTeamVisual(player, character)
     if label then
         label.Name = "PlayerNameText"
         label.Text = player.DisplayName or player.Name
-        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.TextColor3 = color
     end
 end
 
