@@ -130,7 +130,7 @@ end
 
 local panel = make("Frame", {
     Name = "MM2Panel",
-    Size = UDim2.fromOffset(220, 112),
+    Size = UDim2.fromOffset(196, 100),
     Position = UDim2.new(0, 18, 0.35, 0),
     BackgroundColor3 = Color3.fromRGB(35, 47, 42),
     BorderSizePixel = 0,
@@ -141,14 +141,14 @@ make("UIStroke", {Color = Color3.fromRGB(110, 255, 135), Thickness = 1.5}, panel
 
 local header = make("Frame", {
     Name = "Header",
-    Size = UDim2.new(1, 0, 0, 34),
+    Size = UDim2.new(1, 0, 0, 30),
     BackgroundColor3 = Color3.fromRGB(48, 75, 57),
     BorderSizePixel = 0,
     Active = true
 }, panel)
 rounded(header, 10)
 make("TextLabel", {
-    Size = UDim2.new(1, -42, 1, 0),
+    Size = UDim2.new(1, -70, 1, 0),
     Position = UDim2.fromOffset(10, 0),
     BackgroundTransparency = 1,
     Text = "MM2 TEAM ESP",
@@ -158,20 +158,32 @@ make("TextLabel", {
     TextXAlignment = Enum.TextXAlignment.Left
 }, header)
 local closeButton = make("TextButton", {
-    Size = UDim2.fromOffset(28, 26),
-    Position = UDim2.new(1, -32, 0, 4),
+    Size = UDim2.fromOffset(26, 24),
+    Position = UDim2.new(1, -30, 0, 3),
     BackgroundColor3 = Color3.fromRGB(170, 65, 65),
     Text = "×",
     TextColor3 = Color3.new(1, 1, 1),
-    TextSize = 20,
+    TextSize = 19,
     Font = Enum.Font.GothamBold
 }, header)
 rounded(closeButton, 7)
 makeDraggable(panel, header)
 
+local minimizeButton = make("TextButton", {
+    Name = "MinimizeButton",
+    Size = UDim2.fromOffset(26, 24),
+    Position = UDim2.new(1, -60, 0, 3),
+    BackgroundColor3 = Color3.fromRGB(95, 115, 90),
+    Text = "−",
+    TextColor3 = Color3.new(1, 1, 1),
+    TextSize = 20,
+    Font = Enum.Font.GothamBold
+}, header)
+rounded(minimizeButton, 7)
+
 local function makeButton(text, x, y, width)
     local button = make("TextButton", {
-        Size = UDim2.fromOffset(width, 42),
+        Size = UDim2.fromOffset(width, 36),
         Position = UDim2.fromOffset(x, y),
         BackgroundColor3 = Color3.fromRGB(75, 83, 78),
         Text = text,
@@ -184,15 +196,15 @@ local function makeButton(text, x, y, width)
     return button
 end
 
-local espButton = makeButton("TEAM ESP: OFF", 10, 48, 96)
-local listButton = makeButton("PLAYERS", 114, 48, 96)
+local espButton = makeButton("TEAM ESP: OFF", 8, 40, 86)
+local listButton = makeButton("PLAYERS", 102, 40, 86)
 local status = make("TextLabel", {
-    Size = UDim2.new(1, -20, 0, 16),
-    Position = UDim2.fromOffset(10, 92),
+    Size = UDim2.new(1, -16, 0, 14),
+    Position = UDim2.fromOffset(8, 80),
     BackgroundTransparency = 1,
     Text = "Client-only • team colors",
     TextColor3 = Color3.fromRGB(220, 230, 220),
-    TextSize = 10,
+    TextSize = 9,
     Font = Enum.Font.Gotham,
     TextXAlignment = Enum.TextXAlignment.Left
 }, panel)
@@ -220,6 +232,39 @@ local listHeader = make("TextLabel", {
     Active = true
 }, listFrame)
 makeDraggable(listFrame, listHeader)
+
+local launcher = make("TextButton", {
+    Name = "MM2FloatingShortcut",
+    Size = UDim2.fromOffset(46, 46),
+    Position = UDim2.new(0, 18, 0.35, 0),
+    BackgroundColor3 = Color3.fromRGB(48, 110, 68),
+    Text = "MM2",
+    TextColor3 = Color3.new(1, 1, 1),
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    Visible = false,
+    Active = true,
+    AutoButtonColor = true
+}, gui)
+rounded(launcher, 14)
+make("UIStroke", {Color = Color3.fromRGB(110, 255, 135), Thickness = 1.5}, launcher)
+makeDraggable(launcher, launcher)
+
+connect(minimizeButton.Activated, function()
+    launcher.Position = UDim2.new(
+        panel.Position.X.Scale, panel.Position.X.Offset,
+        panel.Position.Y.Scale, panel.Position.Y.Offset
+    )
+    panel.Visible = false
+    listFrame.Visible = false
+    launcher.Visible = true
+end)
+
+connect(launcher.Activated, function()
+    panel.Visible = true
+    listFrame.Visible = listVisible
+    launcher.Visible = false
+end)
 local scrolling = make("ScrollingFrame", {
     Size = UDim2.new(1, -14, 1, -42),
     Position = UDim2.fromOffset(7, 36),
