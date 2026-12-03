@@ -1,9 +1,8 @@
--- NEWTJ MM2-only | Standalone client role ESP + player list
+-- NEWTJ MM2-only | Standalone team-color ESP + player list
 -- Delta / Android tablet friendly. No Farm, Warp, attack, or server Remote dependency.
--- Role labels use replicated Role attributes/StringValues when available; tool detection is heuristic only.
+-- Team colors: blue = same team, orange = enemy or unavailable team data.
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
@@ -15,12 +14,16 @@ end
 
 local GUI_NAME = "NEWTJ_MM2_Standalone"
 local HIGHLIGHT_NAME = "NEWTJ_MM2_Highlight"
-local BILLBOARD_NAME = "NEWTJ_MM2_RoleTag"
+local BILLBOARD_NAME = "NEWTJ_MM2_TeamTag"
 local running = true
 local espEnabled = false
 local listVisible = false
 local connections = {}
-local roleCache = {}
+
+local TEAM_COLORS = {
+    Ally = Color3.fromRGB(70, 170, 255),
+    Enemy = Color3.fromRGB(255, 145, 45)
+}
 
 local oldGui
 pcall(function()
@@ -144,11 +147,11 @@ local header = make("Frame", {
     Active = true
 }, panel)
 rounded(header, 10)
-local title = make("TextLabel", {
+make("TextLabel", {
     Size = UDim2.new(1, -42, 1, 0),
     Position = UDim2.fromOffset(10, 0),
     BackgroundTransparency = 1,
-    Text = "MM2 ROLE TOOLS",
+    Text = "MM2 TEAM ESP",
     TextColor3 = Color3.fromRGB(255, 255, 255),
     TextSize = 14,
     Font = Enum.Font.GothamBold,
@@ -181,13 +184,13 @@ local function makeButton(text, x, y, width)
     return button
 end
 
-local espButton = makeButton("ROLE ESP: OFF", 10, 48, 96)
+local espButton = makeButton("TEAM ESP: OFF", 10, 48, 96)
 local listButton = makeButton("PLAYERS", 114, 48, 96)
 local status = make("TextLabel", {
     Size = UDim2.new(1, -20, 0, 16),
     Position = UDim2.fromOffset(10, 92),
     BackgroundTransparency = 1,
-    Text = "Client-only • waiting",
+    Text = "Client-only • team colors",
     TextColor3 = Color3.fromRGB(220, 230, 220),
     TextSize = 10,
     Font = Enum.Font.Gotham,
@@ -231,53 +234,18 @@ make("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder
 }, scrolling)
 
-local roleColors = {
-    Murderer = Color3.fromRGB(255, 75, 80),
-    Sheriff = Color3.fromRGB(80, 165, 255),
-    Innocent = Color3.fromRGB(80, 225, 125),
-    Unknown = Color3.fromRGB(255, 215, 100)
-}
-
-local function hasTool(player, names)
-    local containers = {player.Character, player:FindFirstChildOfClass("Backpack")}
-    for _, container in ipairs(containers) do
-        if container then
-            for _, item in ipairs(container:GetChildren()) do
-                if item:IsA("Tool") and names[string.lower(item.Name)] then
-                    return true
-                end
-            end
-        end
+local function getTeamState(player)
+    if LocalPlayer.Team ~= nil and player.Team ~= nil
+        and player.Team == LocalPlayer.Team then
+        return "ALLY", TEAM_COLORS.Ally
     end
-    return false
-end
-
-local function getRole(player)
-    local value = player:GetAttribute("Role")
-    if type(value) ~= "string" then
-        local roleObject = player:FindFirstChild("Role")
-        if roleObject and roleObject:IsA("StringValue") then
-            value = roleObject.Value
-        end
-    end
-    if type(value) == "string" then
-        local normalized = string.lower(value)
-        if normalized == "murderer" then return "Murderer", false end
-        if normalized == "sheriff" then return "Sheriff", false end
-        if normalized == "innocent" then return "Innocent", false end
-    end
-
-    local knife = hasTool(player, {knife = true, murdererknife = true})
-    local gun = hasTool(player, {gun = true, sheriffgun = true, revolver = true})
-    if knife and not gun then return "Murderer", true end
-    if gun and not knife then return "Sheriff", true end
-    return "Unknown", true
+    return "ENEMY", TEAM_COLORS.Enemy
 end
 
 local function removeVisuals(character)
     if not character then return end
     for _, child in ipairs(character:GetChildren()) do
-        if child.Name == HIGHLIGHT_NAME or child.Name == BILLBOARD_NAME then
+        if child.Name == HIGHLIGHT_NAME then
             child:Destroy()
         end
     end
@@ -288,11 +256,12 @@ local function removeVisuals(character)
     end
 end
 
-local function applyRoleVisual(player)
+local function applyTeamVisual(player)
+    if player == LocalPlayer then return end
     local character = player.Character
     if not character then return end
-    local role, inferred = getRole(player)
-    local color = roleColors[role] or roleColors.Unknown
+
+    local state, color = getTeamState(player)
     local highlight = character:FindFirstChild(HIGHLIGHT_NAME)
     if not highlight then
         highlight = make("Highlight", {
@@ -321,7 +290,7 @@ local function applyRoleVisual(player)
                 StudsOffset = Vector3.new(0, 3.2, 0)
             }, head)
             make("TextLabel", {
-                Name = "RoleText",
+                Name = "TeamText",
                 Size = UDim2.fromScale(1, 1),
                 BackgroundTransparency = 1,
                 TextStrokeTransparency = 0.35,
@@ -330,13 +299,12 @@ local function applyRoleVisual(player)
                 Font = Enum.Font.GothamBold
             }, billboard)
         end
-        local label = billboard:FindFirstChild("RoleText")
+        local label = billboard:FindFirstChild("TeamText")
         if label then
-            label.Text = role .. (inferred and " ?" or "")
+            label.Text = state
             label.TextColor3 = color
         end
     end
-    roleCache[player] = {role = role, inferred = inferred}
 end
 
 local function clearAllVisuals()
@@ -351,20 +319,23 @@ local function updateList()
     for _, child in ipairs(scrolling:GetChildren()) do
         if child:IsA("Frame") then child:Destroy() end
     end
+
     local others = {}
     for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then table.insert(others, player) end
+        if player ~= LocalPlayer then
+            table.insert(others, player)
+        end
     end
     table.sort(others, function(a, b)
-        local ar = getRole(a)
-        local br = getRole(b)
-        local order = {Murderer = 1, Sheriff = 2, Innocent = 3, Unknown = 4}
-        if order[ar] ~= order[br] then return order[ar] < order[br] end
+        local aState = getTeamState(a)
+        local bState = getTeamState(b)
+        if aState ~= bState then return aState == "ALLY" end
         return a.Name:lower() < b.Name:lower()
     end)
+
     listHeader.Text = "PLAYERS IN SERVER (" .. tostring(#others) .. ")"
     for index, player in ipairs(others) do
-        local role, inferred = getRole(player)
+        local state, color = getTeamState(player)
         local row = make("Frame", {
             Name = "PlayerRow",
             Size = UDim2.new(1, -2, 0, 42),
@@ -388,8 +359,8 @@ local function updateList()
             Size = UDim2.new(0.43, -4, 1, 0),
             Position = UDim2.new(0.57, 0, 0, 0),
             BackgroundTransparency = 1,
-            Text = role .. (inferred and " ?" or ""),
-            TextColor3 = roleColors[role] or roleColors.Unknown,
+            Text = state,
+            TextColor3 = color,
             TextSize = 11,
             Font = Enum.Font.GothamBold,
             TextXAlignment = Enum.TextXAlignment.Right
@@ -399,28 +370,35 @@ end
 
 local function setESP(enabled)
     espEnabled = enabled
-    espButton.Text = enabled and "ROLE ESP: ON" or "ROLE ESP: OFF"
-    espButton.BackgroundColor3 = enabled and Color3.fromRGB(35, 145, 75) or Color3.fromRGB(75, 83, 78)
+    espButton.Text = enabled and "TEAM ESP: ON" or "TEAM ESP: OFF"
+    espButton.BackgroundColor3 = enabled
+        and Color3.fromRGB(35, 145, 75)
+        or Color3.fromRGB(75, 83, 78)
+
     if enabled then
         for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer then applyRoleVisual(player) end
+            if player ~= LocalPlayer then applyTeamVisual(player) end
         end
-        status.Text = "Role ESP active • client only"
+        status.Text = "Team ESP active • 1s refresh"
     else
         clearAllVisuals()
-        status.Text = "Role ESP disabled"
+        status.Text = "Team ESP disabled"
     end
 end
 
 connect(espButton.Activated, function()
     setESP(not espEnabled)
 end)
+
 connect(listButton.Activated, function()
     listVisible = not listVisible
     listFrame.Visible = listVisible
-    listButton.BackgroundColor3 = listVisible and Color3.fromRGB(35, 145, 75) or Color3.fromRGB(75, 83, 78)
+    listButton.BackgroundColor3 = listVisible
+        and Color3.fromRGB(35, 145, 75)
+        or Color3.fromRGB(75, 83, 78)
     if listVisible then updateList() end
 end)
+
 connect(closeButton.Activated, function()
     running = false
     setESP(false)
@@ -430,48 +408,31 @@ connect(closeButton.Activated, function()
     gui:Destroy()
 end)
 
-connect(Players.PlayerAdded, function(player)
-    connect(player.CharacterAdded, function()
-        task.wait(0.6)
-        if running and espEnabled then applyRoleVisual(player) end
-    end)
+connect(Players.PlayerAdded, function()
     task.defer(function()
         if running and listVisible then updateList() end
     end)
 end)
+
 connect(Players.PlayerRemoving, function(player)
-    roleCache[player] = nil
+    removeVisuals(player.Character)
     task.defer(function()
         if running and listVisible then updateList() end
     end)
 end)
-for _, player in ipairs(Players:GetPlayers()) do
-    if player ~= LocalPlayer then
-        connect(player.CharacterAdded, function()
-            task.wait(0.6)
-            if running and espEnabled then applyRoleVisual(player) end
-        end)
-    end
-end
 
 task.spawn(function()
     while running and gui.Parent do
-        task.wait(0.65)
+        task.wait(1)
         if espEnabled then
             for _, player in ipairs(Players:GetPlayers()) do
-                if player ~= LocalPlayer and player.Character then
-                    applyRoleVisual(player)
+                if player ~= LocalPlayer then
+                    applyTeamVisual(player)
                 end
             end
         end
-    end
-end)
-
-task.spawn(function()
-    while running and gui.Parent do
-        task.wait(1.25)
         if listVisible then updateList() end
     end
 end)
 
-print("[NEWTJ MM2] Standalone loaded. Role ESP and player list are ready.")
+print("[NEWTJ MM2] Standalone loaded. Team ESP and player list are ready.")
